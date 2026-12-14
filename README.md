@@ -23,7 +23,7 @@ The first load is about 420 KB, against 1.1 MB for the prototype. There is no bu
 
 **Recommended: GitHub + Cloudflare, so edits deploy automatically**
 
-1. Create a GitHub repository (e.g. `wikihouse-partner-map`) under the WikiHouse organisation and upload this whole folder to it.
+1. Create a GitHub repository (e.g. `wikihouse-map`) under the WikiHouse organisation and upload this whole folder to it.
 2. In the Cloudflare dashboard, go to **Workers & Pages → Create** and import the GitHub repository. Cloudflare finds `wrangler.jsonc` and serves `public/` as a static site. You don't need a build command.
    *If you'd rather use Cloudflare **Pages**:* connect the same repository and leave the build command empty. Set the build output directory to `public`.
 3. Add a custom domain that the team controls, e.g. `map.wikihouse.cc`, under the project's **Custom domains** settings. The free `*.workers.dev` / `*.pages.dev` address works in the meantime.
