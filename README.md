@@ -57,6 +57,22 @@ Don't add a `sandbox` attribute to the iframe. If someone insists on one, it mus
   *"WikiHouse partners are currently based in Australia, Germany, Hungary and the United Kingdom."*
 - **The two cards** from the prototype, "How it works in a new country" and "A note on climate". Their wording is in the handoff brief and in `../partner_map_mockup.html`.
 
+## Partner list from the Webflow CMS (under the map)
+
+The partner details (photo, name, city, roles, description) come from the **Partners CMS collection in Webflow**, not from this repository. The map and the list talk to each other:
+
+- Clicking a country with partners shows only that country's partners in the list under the map. Nothing is listed until a country is clicked.
+- The countries on the CMS list decide which countries are dark green. Add a partner in a new country in Webflow, and the map follows. `settings.js → partners` is only used if the list isn't on the page.
+
+**Webflow set-up (once):**
+1. Put the Partners Collection List directly under the map's Code Embed. Turn off pagination.
+2. Add the class `wh-partner-list` to the Collection List Wrapper and `wh-partner` to the Collection Item. Inside each item, add `wh-partner-country` to the text bound to the partner's country (e.g. "UK", "Germany").
+3. After the list, add a right-aligned link "Do you want to be on this list? Find out more →" pointing to the Become a partner page, with the class `wh-partner-after`. It only shows while a country's partners are showing.
+4. Add a Code Embed after the list and paste in `webflow/partner-list-filter.html`.
+5. Below that, add "A note on climate" as a small ⓘ footnote, styled like the Disclaimer on the partners page.
+
+Custom code only runs on the published site (or the staging `.webflow.io` address), not inside the Designer, so the Designer will show the full list.
+
 ## 3. Editing the map (for non-developers)
 
 Open `public/settings.js` on GitHub, click the pencil icon, edit, then **Commit changes**. Every setting has a note beside it. In it you can:
@@ -93,7 +109,7 @@ If an edit breaks the file (usually a missing comma or quote mark), the map show
 
 ## Before launch – still to decide
 
-- [ ] **The real growth (sage) country list** and who owns and reviews it. The current one is a placeholder.
+- [x] **Growth (sage) list for Europe** agreed. Still open: the US, Canada, Japan and New Zealand, plus Russia, Belarus and Turkey. Who owns and reviews the list?
 - [ ] **Recheck the partner list** against the live partners page. The current names came from the prototype.
 - [ ] **Links** in `settings.js → links` are placeholders. Set the real "Become a partner", "All partners" and community forum addresses.
 - [x] **Colours** matched to the site (Forest).

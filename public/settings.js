@@ -50,27 +50,27 @@ window.MAP_SETTINGS = {
 
   /* ---------------------------------------------------------------
      LIGHT GREEN – "We're looking to grow the network here"
-     ⚠ PLACEHOLDER LIST – the team still needs to agree the real one.
+     Agreed December 2026: Western, Northern and Eastern Europe. The four
+     countries at the end are still placeholders from the first prototype.
      To move a country to dark green, delete it here and add it to
      "partners" above. Every country not listed anywhere is grey.
      --------------------------------------------------------------- */
   growing: [
-    "United States",
-    "Canada",
-    "France",
-    "Ireland",
-    "Netherlands",
-    "Spain",
-    "Italy",
-    "Switzerland",
-    "Austria",
-    "Belgium",
-    "Poland",
-    "Sweden",
-    "Norway",
-    "Denmark",
-    "Japan",
-    "New Zealand",
+    // Western and Northern Europe
+    "Austria", "Belgium", "Denmark", "Finland", "France", "Iceland",
+    "Ireland", "Italy", "Liechtenstein", "Luxembourg", "Netherlands",
+    "Norway", "Portugal", "Spain", "Sweden", "Switzerland",
+    "Andorra", "Monaco", "San Marino", "Vatican City",
+    "Greece", "Malta", "Cyprus",
+    // Islands drawn separately on the map
+    "Åland", "Faroe Islands", "Isle of Man", "Jersey", "Guernsey",
+    // Eastern Europe
+    "Poland", "Czechia", "Slovakia", "Slovenia", "Croatia",
+    "Estonia", "Latvia", "Lithuania", "Romania", "Bulgaria",
+    "Bosnia and Herzegovina", "Serbia", "Montenegro", "North Macedonia",
+    "Albania", "Kosovo", "Moldova", "Ukraine",
+    // Outside Europe
+    "United States", "Canada", "Japan", "New Zealand",
   ],
 
   /* ---------------------------------------------------------------
@@ -89,9 +89,16 @@ window.MAP_SETTINGS = {
 
     // Panel for each tone
     partnersBody: "Interested in joining them?",
-    growingBody:  "No listed partner here yet. Interested in becoming one?",
-    untestedBody: "This isn’t an active focus for the network right now. WikiHouse is open source, so you’re welcome to experiment, but our designs and experience come mostly from temperate climates and we can’t make guarantees.",
-    untestedBody2:"If you do try it, share what you learn on the community forum.",
+    growingBody:  "There’s no WikiHouse partner here yet, and we’d like there to be.",
+    untestedBody: "We’re not actively growing the network here yet, and WikiHouse hasn’t been tested in every climate. You can still become the first partner here.",
+    // Shown under both texts above: what a new country needs
+    newCountryBody: "To start in a new country, the network needs at least one manufacturer, one engineer and a design & build team in your jurisdiction. If they don’t exist yet, you’ll need to find them.",
+    untestedBody2:"WikiHouse is open source, so you’re also welcome to use it here. If you do, share what you learn on the community forum.",
+
+    // Panel text when the Webflow page lists partners under the map
+    // ({n} = number of partners, {country} = country name)
+    partnersListedOne:  "1 WikiHouse partner is based here.",
+    partnersListedMany: "{n} WikiHouse partners are based here.",
 
     // Buttons
     becomePartnerButton: "Become a partner",

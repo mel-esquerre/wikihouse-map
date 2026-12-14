@@ -52,18 +52,21 @@ body{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
 .legend i{width:16px;height:16px;border-radius:var(--radius);display:inline-block;flex:none}
 .meta{color:var(--mutedText);font-size:13px;margin:10px 2px 0}
 
-#panel{margin-top:18px;background:var(--panel);border-top:1px solid var(--text);border-radius:var(--radius);padding:20px 24px 22px;min-height:150px}
+#panel{margin-top:18px;background:var(--panel);border-top:1px solid var(--text);border-radius:var(--radius);padding:20px 0 6px;min-height:120px}
 #panel h3{margin:0 0 4px;font-size:24px;line-height:1.2;font-weight:500;letter-spacing:-.01em}
 #panel b{font-weight:500}
 #panel ul{margin:8px 0 14px;padding-left:20px}
 #panel li{margin:2px 0}
-#panel p{margin:6px 0 12px;max-width:760px}
+#panel p{margin:6px 0 12px;max-width:640px}
+#panel p.aside{margin-top:16px;font-size:14px;color:var(--mutedText)}
+#panel p.aside a{color:var(--text)}
 .tag{display:inline-flex;align-items:center;gap:7px;font-size:14px;padding:2px 11px 2px 9px;border-radius:999px;margin-bottom:10px;background:var(--tagBackground);color:var(--text)}
 .tag::before{content:"";width:10px;height:10px;border-radius:var(--radius);flex:none}
 .tag.t2::before{background:var(--partners)}.tag.t1::before{background:var(--growing)}.tag.t0::before{background:var(--untested);box-shadow:inset 0 0 0 1px var(--mutedText)}
 .btns{display:flex;flex-wrap:wrap;gap:10px}
 .btn{display:inline-block;background:var(--button);color:var(--buttonText);padding:8px 18px;border-radius:999px;font-weight:500;text-decoration:none;font-size:15px;border:1px solid var(--button)}
 .btn::after{content:" \2192"}
+button.btn{font-family:inherit;cursor:pointer}
 .btn.ghost{background:transparent;color:var(--button)}
 .btn:focus-visible{outline:2px solid var(--button);outline-offset:2px}
 
@@ -72,7 +75,7 @@ body{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
 .report h4{margin:0 0 6px;font-size:15px}.report ul{margin:4px 0 10px;padding-left:18px}
 
 @media (max-width:560px){
-  #panel{padding:18px}
+  #panel{padding:16px 0 6px}
   .legend{font-size:14px;gap:6px 18px}
   .controls{right:6px;top:6px}
   .controls button{width:32px;height:32px}
@@ -174,7 +177,7 @@ function init(data){
   VB=data.viewBox;svg.setAttribute('viewBox',VB.join(' '));
   const byName={};
   for(const c of data.countries){C[c.k]=c;c.t=0;if(!c.o)byName[norm(c.n)]=c.k}
-  const find=name=>{const s=String(name).trim();if(C[s.toUpperCase()]&&!C[s.toUpperCase()].o)return s.toUpperCase();const n=norm(s);return byName[n]||ALIAS[n]||null};
+  const find=FIND=name=>{const s=String(name).trim();if(C[s.toUpperCase()]&&!C[s.toUpperCase()].o)return s.toUpperCase();const n=norm(s);return byName[n]||ALIAS[n]||null};
 
   // tiers from settings
   const unknown=[],dupes=[],P={};
@@ -185,7 +188,7 @@ function init(data){
   for(const name of (S.growing||[])){
     const key=find(name);if(!key){unknown.push(name);continue}
     if(C[key].t===2){dupes.push(name);continue}
-    C[key].t=1;
+    C[key].t=1;GROWING.add(key);
   }
   for(const key in C) C[key].p=P[key]||[];
   // countries that show state/province lines (settings.regions.countries); without a list, all green countries
@@ -207,7 +210,37 @@ function init(data){
   else if(unknown.length) console.warn('Map settings: country names not recognised:',unknown);
   updateControls();
   reportHeight();
+  // tell the page around us we're ready (used when the page lists partners from the Webflow CMS)
+  if(window.parent!==window) window.parent.postMessage({type:'wikihouse-map-hello'},'*');
 }
+
+/* ---------------- partner list on the page around the map (optional) ----------------
+   If the Webflow page has a partner list (CMS) with a small script, it sends us the country
+   of every partner. Those countries become the "partners are based here" tone, the panel
+   points to the list instead of listing names, and clicks are reported back so the page
+   can filter its list. Without that script, settings.js decides everything as before. */
+let FIND=null,LIST_MODE=false,COUNTS={};
+const GROWING=new Set();
+function setTier(c,t){
+  c.t=t;c.el.setAttribute('class','c t'+t+(c.k===selectedKey?' is-sel':''));
+  if(t>0){c.el.setAttribute('tabindex','0');c.el.setAttribute('role','button');c.el.setAttribute('aria-label',displayName(c)+': '+LAB[t])}
+  else{c.el.removeAttribute('tabindex');c.el.removeAttribute('role');c.el.removeAttribute('aria-label')}
+}
+window.addEventListener('message',e=>{
+  if(e.source!==window.parent||!e.data)return;
+  if(e.data.type==='wikihouse-map-clear'){animateTo(1,0,0);if(selectedKey){if(C[selectedKey])C[selectedKey].el.classList.remove('is-sel');selectedKey=null;gSel.innerHTML='';showStart();reportHeight()}updateControls();return}
+  if(e.data.type!=='wikihouse-map-partners'||!FIND)return;
+  const names=Array.isArray(e.data.countries)?e.data.countries.slice(0,2000):[];
+  const codes={};COUNTS={};
+  for(const n of names){const k=FIND(n);codes[n]=k;if(k)COUNTS[k]=(COUNTS[k]||0)+1}
+  for(const key in C){const c=C[key];if(c.o)continue;
+    const t=COUNTS[key]?2:(GROWING.has(key)?1:0);if(t!==c.t)setTier(c,t)}
+  LIST_MODE=true;
+  window.parent.postMessage({type:'wikihouse-map-resolved',codes},'*');
+  if(selectedKey)showPanel(C[selectedKey]);
+  reportHeight();
+});
+function tell(c){if(window.parent!==window)window.parent.postMessage({type:'wikihouse-map-select',code:c?c.k:null,name:c?displayName(c):null,tier:c?c.t:null},'*')}
 
 function displayName(c){return c.o?'Overseas territories of '+(C[c.o]?C[c.o].n:''):c.n}
 
@@ -218,13 +251,18 @@ function showStart(){
 }
 function showPanel(c){
   let h='<span class="tag t'+c.t+'">'+esc(LAB[c.t])+'</span><h3>'+esc(displayName(c))+'</h3>';
-  if(c.t===2){
+  if(c.t===2&&LIST_MODE){
+    // the partner list on the page below is the main content here, so the panel stays short
+    const n=COUNTS[c.k]||0;
+    // no button here: the partners listed below come first, and the page's own link after the list invites new partners
+    h+='<p>'+esc((n===1?T.partnersListedOne:T.partnersListedMany)||'').replace('{n}',n).replace('{country}',displayName(c))+'</p>';
+  }else if(c.t===2){
     h+='<ul>'+c.p.map(p=>'<li><b>'+esc(p[0])+'</b>'+(p[1]?' – '+esc(p[1]):'')+'</li>').join('')+'</ul>';
     h+='<p>'+esc(T.partnersBody)+'</p><div class="btns">'+a(L.becomePartner,T.becomePartnerButton)+a(L.allPartners,T.allPartnersButton,'ghost')+'</div>';
   }else if(c.t===1){
-    h+='<p>'+esc(T.growingBody)+'</p><div class="btns">'+a(L.becomePartner,T.becomePartnerButton)+'</div>';
+    h+='<p>'+esc(T.growingBody)+'</p>'+(T.newCountryBody?'<p>'+esc(T.newCountryBody)+'</p>':'')+'<div class="btns">'+a(L.becomePartner,T.becomePartnerButton)+'</div>';
   }else{
-    h+='<p>'+esc(T.untestedBody)+'</p>'+(T.untestedBody2?'<p>'+esc(T.untestedBody2)+'</p>':'')+'<div class="btns">'+a(L.forum,T.forumButton,'ghost')+'</div>';
+    h+='<p>'+esc(T.untestedBody)+'</p>'+(T.newCountryBody?'<p>'+esc(T.newCountryBody)+'</p>':'')+'<div class="btns">'+a(L.becomePartner,T.becomePartnerButton)+'</div>'+(T.untestedBody2?'<p class="aside">'+esc(T.untestedBody2)+' '+(L.forum?'<a href="'+esc(L.forum)+'" target="_top">'+esc(T.forumButton)+'</a>':'')+'</p>':'');
   }
   panel.innerHTML=h;
 }
@@ -236,7 +274,12 @@ function select(key,zoomTo){
   const o=document.createElementNS(NS,'path');o.setAttribute('d',c.el.getAttribute('d'));o.setAttribute('class','sel');gSel.appendChild(o);
   showPanel(c);
   if(zoomTo&&ZOOM_ON_CLICK) zoomToBox(c.b);
+  tell(c);updateControls();
   reportHeight();
+}
+function deselect(){
+  if(selectedKey&&C[selectedKey])C[selectedKey].el.classList.remove('is-sel');
+  selectedKey=null;gSel.innerHTML='';showStart();tell(null);updateControls();reportHeight();
 }
 
 /* ---------------- tooltip ---------------- */
@@ -306,9 +349,9 @@ const unitsPerPx=()=>VB[2]/svg.getBoundingClientRect().width;
 
 $('zin').onclick=()=>{const [x,y]=center();zoomAt(2,x,y,true)};
 $('zout').onclick=()=>{const [x,y]=center();zoomAt(.5,x,y,true)};
-$('zreset').onclick=()=>animateTo(1,0,0);
+$('zreset').onclick=()=>{animateTo(1,0,0);if(selectedKey)deselect()};
 function updateControls(){
-  $('zin').disabled=k>=zmax()-1e-3;$('zout').disabled=k<=1.001;$('zreset').disabled=k<=1.001;
+  $('zin').disabled=k>=zmax()-1e-3;$('zout').disabled=k<=1.001;$('zreset').disabled=k<=1.001&&!selectedKey;
 }
 
 // wheel: only with Ctrl / Cmd (also catches trackpad pinch on laptops). Plain scrolling scrolls the page.
@@ -471,9 +514,9 @@ function showReport(unknown,dupes){
   const list=t=>Object.values(C).filter(c=>c.t===t&&!c.o).map(c=>c.n).sort();
   let h='<div class="report"><h4>Settings check (only visible with ?check in the address)</h4>';
   h+=unknown.length?'<p><b>Not recognised – fix the spelling or use the 3-letter code from COUNTRY-CODES.md:</b></p><ul>'+unknown.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'<p>✓ Every country name was recognised.</p>';
-  if(dupes.length)h+='<p><b>Listed as both dark and light green (dark green wins):</b></p><ul>'+dupes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>';
-  h+='<p><b>Dark green ('+list(2).length+'):</b> '+esc(list(2).join(', '))+'</p>';
-  h+='<p><b>Light green ('+list(1).length+'):</b> '+esc(list(1).join(', '))+'</p>';
+  if(dupes.length)h+='<p><b>Listed in both partners and growing (partners wins):</b></p><ul>'+dupes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>';
+  h+='<p><b>Partners are based here ('+list(2).length+'):</b> '+esc(list(2).join(', '))+'</p>';
+  h+='<p><b>Growing the network ('+list(1).length+'):</b> '+esc(list(1).join(', '))+'</p>';
   h+='<p><b>Last reviewed:</b> '+esc(S.lastReviewed||'(not set)')+'</p></div>';
   $('report').innerHTML=h;
 }
