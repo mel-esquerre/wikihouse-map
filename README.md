@@ -1,6 +1,15 @@
 # WikiHouse partner map (production)
 
-The interactive map for the "Become a partner" page. It is hosted on Cloudflare and shown in Webflow through an iframe, because the map data is far bigger than Webflow's 10,000-character embed limit.
+## Current status and decisions
+
+- **Repository:** `wikihouse-map` on a personal GitHub account for now, previewed with GitHub Pages. Plan: join the WikiHouse GitHub organisation, turn Pages off, transfer the repository, then connect it to the WikiHouse Cloudflare account.
+- **Why Cloudflare, not Webflow:** Webflow allows 50,000 characters of custom code across the whole site; the country shapes alone are about 395,000 characters. Webflow only holds a small embed snippet.
+- **Colours:** dark forest green `#24432f` = partners are based here; sage `#a9bfa6` = looking to grow the network; the site's warm grey `#e2e3de` = everything else.
+- **Styling:** matched to wikihouse.cc: square frame, black pill buttons with →, light-grey tag pills, a thin rule above the panel, Inter as a stand-in font (the real font is still to be confirmed in Webflow). A selected country gets a slightly deeper fill and a hairline, not a heavy outline.
+- **Region lines:** only in the United States, Canada, Australia and the United Kingdom (`settings.js → regions.countries`). Full names where they fit; otherwise standard short forms (TX, NSW, PE, N. Ireland), which appear for every region near full zoom.
+- **Licence:** none yet; to be agreed with whoever manages WikiHouse's GitHub (WikiHouse repositories use MPL-2.0 or MIT where a licence is set).
+
+The interactive map for the "Become a partner" page. It is hosted on Cloudflare and shown in Webflow through an iframe, because the map data is far bigger than Webflow's custom-code limit.
 
 ```
 public/                  ← everything Cloudflare serves (this is the website)
@@ -23,7 +32,7 @@ The first load is about 420 KB, against 1.1 MB for the prototype. There is no bu
 
 **Recommended: GitHub + Cloudflare, so edits deploy automatically**
 
-1. Create a GitHub repository (e.g. `wikihouse-map`) under the WikiHouse organisation and upload this whole folder to it.
+1. The repository needs to live in the WikiHouse GitHub organisation (transfer it there if it's on a personal account, and turn off any GitHub Pages preview first).
 2. In the Cloudflare dashboard, go to **Workers & Pages → Create** and import the GitHub repository. Cloudflare finds `wrangler.jsonc` and serves `public/` as a static site. You don't need a build command.
    *If you'd rather use Cloudflare **Pages**:* connect the same repository and leave the build command empty. Set the build output directory to `public`.
 3. Add a custom domain that the team controls, e.g. `map.wikihouse.cc`, under the project's **Custom domains** settings. The free `*.workers.dev` / `*.pages.dev` address works in the meantime.
@@ -55,38 +64,40 @@ Open `public/settings.js` on GitHub, click the pencil icon, edit, then **Commit 
 | To… | Change… |
 |---|---|
 | add or rename a partner | the `partners` section: `["Name", "City"],` |
-| make a country dark green | add it to `partners` (and remove it from `growing`) |
-| make a country light green | add its name to `growing` |
+| mark a country as having partners (dark green) | add it to `partners` (and remove it from `growing`) |
+| mark a country as one to grow in (sage) | add its name to `growing` |
 | make a country grey | remove it from both lists |
-| change colours | `colours` (use hex like `"#1f6b3b"`) |
+| show or hide state/province lines in a country | `regions.countries` |
+| change colours | `colours` (use hex like `"#24432f"`) |
 | change any wording or button links | `text` and `links` |
 | update the review date | `lastReviewed` |
 
-**Check your edit:** open the map address with `?check` on the end, for example `https://map.wikihouse.cc/?check`. A yellow box lists any country name it didn't recognise, plus the current dark- and light-green lists. Visitors never see this box.
+**Check your edit:** open the map address with `?check` on the end, for example `https://map.wikihouse.cc/?check`. A yellow box lists any country name it didn't recognise, plus the current partner and growth lists. Visitors never see this box.
 
 If an edit breaks the file (usually a missing comma or quote mark), the map shows a red message instead of wrong information. Undo the last change on GitHub and it comes back.
 
 ## 4. Matching the site's look
 
-- **Colours:** set them in `settings.js → colours`. The background defaults to `transparent`, so the Webflow section colour shows through.
-- **Font:** set `font.family` to the site's font name. If the font is from Google Fonts, put its CSS link in `font.stylesheet`. If the font was uploaded to Webflow, the frame can't reach it. Copy the font files into `public/fonts/`, add a small CSS file with `@font-face` rules, and point `font.stylesheet` to that CSS file.
+- **Colours:** set in `settings.js → colours`, matched to wikihouse.cc. Two alternative palettes (Plywood and Monochrome) are noted in the file. The background is `transparent`, so the Webflow section colour shows through.
+- **Font:** currently Inter, as a stand-in. Set `font.family` to the site's real font name. If the font is from Google Fonts, put its CSS link in `font.stylesheet`. If the font was uploaded to Webflow, the frame can't reach it. Copy the font files into `public/fonts/`, add a small CSS file with `@font-face` rules, and point `font.stylesheet` to that CSS file.
 - **Dark mode:** `theme: "light"` by default. Only switch to `"auto"` if the Webflow page also follows the device's dark mode. Otherwise the map could go dark on a light page.
 
 ## How it behaves
 
-- **Three tones, set per country:** dark green (partners are based here), light green (we're looking to grow the network here), grey (open source and free to use, but untested). Hovering shows the country and its status. Clicking or tapping opens the panel with that tone's next step and zooms in on the country.
+- **Three tones, set per country:** dark forest green (partners are based here), sage (we're looking to grow the network here), warm grey (open source and free to use, but untested). Hovering shows the country and its status. Clicking or tapping opens the panel with that tone's next step and zooms in on the country.
 - **French and Dutch territories outside Europe** are grey and are labelled "Overseas territories of France / the Netherlands".
 - **Zoom:** you can zoom with the + / − / reset buttons or by clicking a country (up to 4×). The buttons go up to 8× (`zoom.max`), and Ctrl/⌘ + scroll also zooms. A plain scroll moves the page and shows a short "Ctrl + scroll to zoom" hint. Dragging pans the map once it's zoomed in, and the map can't be dragged off-screen. Pinch-zoom is disabled on phones.
-- **Regions (visual only):** state, province, Land and UK-nation lines appear in green-tier countries only. They load the first time someone zooms in and are faint when zoomed out, getting stronger closer in. English labels such as England, Bavaria or California appear only where the region is big enough to hold the name, and they never overlap. Regions don't change colours, tiers or the panel. Moving a country into a green tier makes its regions appear without a rebuild.
-- **Keyboard:** Tab moves between the green-tier countries and Enter opens the panel. The zoom buttons are reachable too. Grey countries aren't tab stops, because there are over 200 of them.
+- **Regions (visual only):** state, province and UK-nation lines appear only in the countries listed in `regions.countries` (currently the US, Canada, Australia and the UK). They load the first time someone zooms in. Names appear where they fit, otherwise a short form (TX, NSW, PE), and labels never overlap or sit under the zoom buttons. Phones can zoom further than desktops so labels still fit. Regions don't change colours, tiers or the panel.
+- **Keyboard:** Tab moves between the partner and growth countries, and Enter opens the panel. The zoom buttons are reachable too. Grey countries aren't tab stops, because there are over 200 of them.
 - **Phones:** while the map is zoomed out, swiping over it scrolls the page as normal. Once zoomed in, swiping over the map pans it; reset to scroll past again.
 
 ## Before launch – still to decide
 
-- [ ] **The real light-green list** and who owns and reviews it. The current one is a placeholder.
+- [ ] **The real growth (sage) country list** and who owns and reviews it. The current one is a placeholder.
 - [ ] **Recheck the partner list** against the live partners page. The current names came from the prototype.
 - [ ] **Links** in `settings.js → links` are placeholders. Set the real "Become a partner", "All partners" and community forum addresses.
-- [ ] **Fonts and colours** from the site.
+- [x] **Colours** matched to the site (Forest).
+- [ ] **Font:** confirm the site's font name in Webflow (Inter is assumed).
 - [ ] Who owns the Cloudflare account, the GitHub repository, the settings file and the "Last reviewed" date.
 - [ ] Check how disputed borders are drawn. They follow Natural Earth's choices.
 - [ ] Test on a real iPhone and Android phone inside the published Webflow page. It was tested in desktop and mobile Chrome (see below), but not on physical devices.
