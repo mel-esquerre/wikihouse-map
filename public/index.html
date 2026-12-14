@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>WikiHouse partner map</title>
+<style>
+:root{
+  --partners:#1f6b3b;--growing:#9ad7a6;--untested:#d9d9d9;--borders:#fff;--regionLines:#0f3d22;--selected:#111;
+  --text:#1d2420;--mutedText:#5b6660;--background:transparent;--panel:#f4f6f5;--panelLine:#dfe5e1;
+  --button:#1f6b3b;--buttonText:#fff;--tagOnPartners:#fff;--tagOnGrowing:#12301b;
+  --font:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--background);color:var(--text);font:16px/1.55 var(--font);-webkit-text-size-adjust:100%}
+body{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
+#app{padding:2px}
+
+.mapwrap{position:relative;border:1px solid var(--panelLine);border-radius:14px;overflow:hidden;background:var(--background)}
+#map{display:block;width:100%;height:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#map.zoomed{touch-action:none;cursor:grab}
+#map.dragging{cursor:grabbing}
+.sea{fill:transparent}
+.c{stroke:var(--borders);stroke-width:.6px;stroke-linejoin:round;vector-effect:non-scaling-stroke;cursor:pointer;outline:none}
+.c.t2{fill:var(--partners)}.c.t1{fill:var(--growing)}.c.t0{fill:var(--untested)}
+@media (hover:hover){.c:hover{filter:brightness(1.08)}}
+.c:focus-visible{stroke:var(--selected);stroke-width:2px}
+#map.dragging .c{cursor:grabbing}
+.sel{fill:none;stroke:var(--selected);stroke-width:1.8px;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
+.rl{fill:none;stroke:var(--regionLines);stroke-width:.6px;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none;transition:opacity .2s}
+.lab{fill:var(--text);font-family:var(--font);text-anchor:middle;dominant-baseline:central;pointer-events:none;paint-order:stroke;stroke-linejoin:round}
+.lab.on2{stroke:var(--partners);fill:#fff}
+.lab.on1{stroke:var(--growing)}
+
+.controls{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.controls button{width:34px;height:34px;border-radius:8px;border:1px solid var(--panelLine);background:var(--panel);color:var(--text);font:600 18px/1 var(--font);cursor:pointer;display:grid;place-items:center;padding:0}
+.controls button:hover{filter:brightness(.96)}
+.controls button:disabled{opacity:.4;cursor:default}
+.controls button:focus-visible{outline:2px solid var(--button);outline-offset:2px}
+.controls svg{width:16px;height:16px}
+
+#tip{position:absolute;left:0;top:0;pointer-events:none;background:#fff;color:#1d2420;border:1px solid var(--panelLine);padding:5px 10px;border-radius:6px;font-size:14px;line-height:1.35;box-shadow:0 2px 10px rgba(0,0,0,.18);opacity:0;max-width:min(320px,80%);z-index:3;transition:opacity .1s}
+#tip b{font-weight:600}
+#hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(20,24,22,.85);color:#fff;font-size:13px;padding:6px 12px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap;z-index:3}
+
+.legend{display:flex;flex-wrap:wrap;gap:8px 26px;margin:14px 2px 0;font-size:15px}
+.legend span{display:inline-flex;align-items:center;gap:9px}
+.legend i{width:18px;height:18px;border-radius:4px;display:inline-block;border:1px solid var(--panelLine);flex:none}
+.meta{color:var(--mutedText);font-size:13px;margin:10px 2px 0}
+
+#panel{margin-top:18px;background:var(--panel);border:1px solid var(--panelLine);border-radius:14px;padding:22px 24px;min-height:150px}
+#panel h3{margin:0 0 4px;font-size:22px;line-height:1.25}
+#panel ul{margin:8px 0 14px;padding-left:20px}
+#panel li{margin:2px 0}
+#panel p{margin:6px 0 12px;max-width:760px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;margin-bottom:10px}
+.tag.t2{background:var(--partners);color:var(--tagOnPartners)}
+.tag.t1{background:var(--growing);color:var(--tagOnGrowing)}
+.tag.t0{background:var(--untested);color:var(--text)}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-block;background:var(--button);color:var(--buttonText);padding:9px 18px;border-radius:999px;font-weight:600;text-decoration:none;font-size:15px;border:1px solid var(--button)}
+.btn.ghost{background:transparent;color:var(--button)}
+.btn:focus-visible{outline:2px solid var(--button);outline-offset:2px}
+
+.notice{background:#fde8e8;color:#7a1414;border:1px solid #f3b4b4;border-radius:10px;padding:10px 14px;font-size:14px;margin:0 0 10px}
+.report{margin-top:18px;border:2px dashed #c9a400;border-radius:10px;padding:14px 18px;font-size:14px;background:#fffbea;color:#3d3200}
+.report h4{margin:0 0 6px;font-size:15px}.report ul{margin:4px 0 10px;padding-left:18px}
+
+@media (max-width:560px){
+  #panel{padding:18px}
+  .legend{font-size:14px;gap:6px 18px}
+  .controls{right:6px;top:6px}
+  .controls button{width:32px;height:32px}
+}
+@media (prefers-reduced-motion:reduce){.rl,#tip,#hint{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="notice"></div>
+  <div class="mapwrap" id="wrap">
+    <svg id="map" role="img" aria-labelledby="mapTitle" viewBox="0 9 1200 525">
+      <title id="mapTitle">World map showing countries with WikiHouse partners, countries where we are looking to grow the network, and all other countries</title>
+      <rect class="sea" id="sea" x="-5000" y="-5000" width="11200" height="11000"/>
+      <g id="zoom">
+        <g id="countries"></g>
+        <g id="regions"></g>
+        <g id="selected"></g>
+      </g>
+      <g id="labels" aria-hidden="true"></g>
+    </svg>
+    <div class="controls" role="group" aria-label="Map zoom">
+      <button type="button" id="zin" aria-label="Zoom in">+</button>
+      <button type="button" id="zout" aria-label="Zoom out">−</button>
+      <button type="button" id="zreset" aria-label="Reset map view"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v3.2h3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div id="tip" role="tooltip"></div>
+    <div id="hint"></div>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div class="meta" id="meta"></div>
+  <div id="panel" aria-live="polite"></div>
+  <div id="report"></div>
+</div>
+
+<script src="settings.js"></script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+let lastH=0;
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+
+/* ---------------- settings ---------------- */
+const S=window.MAP_SETTINGS;
+if(!S||typeof S!=='object'){
+  $('notice').innerHTML='<div class="notice">The map’s settings file (settings.js) could not be read, so the map can’t be shown. The most likely cause is a missing comma or quote mark in the last edit.</div>';
+  $('wrap').style.display='none';
+  console.error('MAP_SETTINGS missing – settings.js failed to load or has a syntax error.');
+  reportHeight();
+  return;
+}
+const T=Object.assign({},S.text||{});
+const L=S.links||{};
+const ZMAX=Math.max(2,Math.min(20,+(S.zoom&&S.zoom.max)||8));
+const ZOOM_ON_CLICK=!(S.zoom&&S.zoom.zoomOnClick===false);
+const SHOW_REGIONS=!(S.regions&&S.regions.show===false);
+const SHOW_LABELS=SHOW_REGIONS&&!(S.regions&&S.regions.labels===false);
+
+function applyTheme(){
+  const dark=S.theme==='dark'||(S.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  const c=Object.assign({},S.colours||{},dark?(S.darkColours||{}):{});
+  const r=document.documentElement.style;
+  for(const k in c) if(typeof c[k]==='string'&&c[k]) r.setProperty('--'+k,c[k]);
+}
+applyTheme();
+if(S.theme==='auto') matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
+if(S.font&&S.font.family) document.documentElement.style.setProperty('--font',S.font.family);
+if(S.font&&S.font.stylesheet){const l=document.createElement('link');l.rel='stylesheet';l.href=S.font.stylesheet;document.head.appendChild(l)}
+
+const LAB={2:T.partners,1:T.growing,0:T.untested};
+$('legend').innerHTML=[2,1,0].map(t=>'<span><i style="background:var(--'+['untested','growing','partners'][t]+')"></i>'+esc(LAB[t])+'</span>').join('');
+$('meta').textContent=(T.lastReviewedLabel||'Last reviewed:')+' '+(S.lastReviewed||'');
+
+/* ---------------- matching country names ---------------- */
+const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/^the\s+/,'').replace(/[^a-z0-9]+/g,' ').trim();
+const ALIAS={'uk':'GBR','great britain':'GBR','britain':'GBR','england':'GBR','scotland':'GBR','wales':'GBR','northern ireland':'GBR',
+  'us':'USA','usa':'USA','united states of america':'USA','america':'USA','holland':'NLD','czech republic':'CZE','south korea':'KOR','korea':'KOR',
+  'north korea':'PRK','russia':'RUS','ivory coast':'CIV','east timor':'TLS','eswatini':'SWZ','swaziland':'SWZ','turkey':'TUR','turkiye':'TUR','vietnam':'VNM',
+  'laos':'LAO','iran':'IRN','syria':'SYR','bolivia':'BOL','venezuela':'VEN','tanzania':'TZA','moldova':'MDA','macedonia':'MKD','north macedonia':'MKD'};
+
+/* ---------------- map state ---------------- */
+let VB=[0,9,1200,525];
+let C={};          // key -> country {k,n,d,b,o,t,el}
+let k=1,tx=0,ty=0; // zoom transform in viewBox units
+const svg=$('map'),gZoom=$('zoom'),gC=$('countries'),gR=$('regions'),gSel=$('selected'),gLab=$('labels'),wrap=$('wrap'),tip=$('tip'),panel=$('panel');
+let selectedKey=null;
+
+fetch('data/countries.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(init).catch(e=>{
+  $('notice').innerHTML='<div class="notice">The map data couldn’t be loaded. Please refresh the page.</div>';console.error(e);reportHeight();
+});
+
+function init(data){
+  VB=data.viewBox;svg.setAttribute('viewBox',VB.join(' '));
+  const byName={};
+  for(const c of data.countries){C[c.k]=c;c.t=0;if(!c.o)byName[norm(c.n)]=c.k}
+  const find=name=>{const s=String(name).trim();if(C[s.toUpperCase()]&&!C[s.toUpperCase()].o)return s.toUpperCase();const n=norm(s);return byName[n]||ALIAS[n]||null};
+
+  // tiers from settings
+  const unknown=[],dupes=[],P={};
+  for(const name in (S.partners||{})){
+    const key=find(name);if(!key){unknown.push(name);continue}
+    C[key].t=2;P[key]=(S.partners[name]||[]).filter(Array.isArray);
+  }
+  for(const name of (S.growing||[])){
+    const key=find(name);if(!key){unknown.push(name);continue}
+    if(C[key].t===2){dupes.push(name);continue}
+    C[key].t=1;
+  }
+  for(const key in C) C[key].p=P[key]||[];
+
+  // draw
+  const frag=document.createDocumentFragment();
+  for(const key in C){
+    const c=C[key],el=document.createElementNS(NS,'path');
+    el.setAttribute('d',c.d);el.setAttribute('class','c t'+c.t);el.dataset.k=key;
+    if(c.t>0){el.setAttribute('tabindex','0');el.setAttribute('role','button');el.setAttribute('aria-label',displayName(c)+': '+LAB[c.t])}
+    c.el=el;frag.appendChild(el);delete c.d;
+  }
+  gC.appendChild(frag);
+  showStart();
+  if(/[?&]check\b/.test(location.search)) showReport(unknown,dupes);
+  else if(unknown.length) console.warn('Map settings: country names not recognised:',unknown);
+  updateControls();
+  reportHeight();
+}
+
+function displayName(c){return c.o?'Overseas territories of '+(C[c.o]?C[c.o].n:''):c.n}
+
+/* ---------------- panel ---------------- */
+const a=(href,label,cls)=>href?'<a class="btn'+(cls?' '+cls:'')+'" href="'+esc(href)+'" target="_top">'+esc(label)+'</a>':'';
+function showStart(){
+  panel.innerHTML='<span class="tag t0">'+esc(T.startTag)+'</span><h3>'+esc(T.startTitle)+'</h3><p>'+esc(T.startBody)+'</p>';
+}
+function showPanel(c){
+  let h='<span class="tag t'+c.t+'">'+esc(LAB[c.t])+'</span><h3>'+esc(displayName(c))+'</h3>';
+  if(c.t===2){
+    h+='<ul>'+c.p.map(p=>'<li><b>'+esc(p[0])+'</b>'+(p[1]?' – '+esc(p[1]):'')+'</li>').join('')+'</ul>';
+    h+='<p>'+esc(T.partnersBody)+'</p><div class="btns">'+a(L.becomePartner,T.becomePartnerButton)+a(L.allPartners,T.allPartnersButton,'ghost')+'</div>';
+  }else if(c.t===1){
+    h+='<p>'+esc(T.growingBody)+'</p><div class="btns">'+a(L.becomePartner,T.becomePartnerButton)+'</div>';
+  }else{
+    h+='<p>'+esc(T.untestedBody)+'</p>'+(T.untestedBody2?'<p>'+esc(T.untestedBody2)+'</p>':'')+'<div class="btns">'+a(L.forum,T.forumButton,'ghost')+'</div>';
+  }
+  panel.innerHTML=h;
+}
+function select(key,zoomTo){
+  const c=C[key];if(!c)return;
+  selectedKey=key;
+  gSel.innerHTML='';
+  const o=document.createElementNS(NS,'path');o.setAttribute('d',c.el.getAttribute('d'));o.setAttribute('class','sel');gSel.appendChild(o);
+  showPanel(c);
+  if(zoomTo&&ZOOM_ON_CLICK) zoomToBox(c.b);
+  reportHeight();
+}
+
+/* ---------------- tooltip ---------------- */
+function showTip(c,clientX,clientY){
+  tip.innerHTML='<b>'+esc(displayName(c))+'</b> – '+esc(LAB[c.t]);
+  tip.style.opacity=1;
+  const r=wrap.getBoundingClientRect(),tw=tip.offsetWidth,th=tip.offsetHeight;
+  let x=clientX-r.left+14,y=clientY-r.top+14;
+  if(x+tw>r.width-4)x=clientX-r.left-tw-14;
+  if(y+th>r.height-4)y=clientY-r.top-th-14;
+  tip.style.transform='translate('+Math.max(4,x)+'px,'+Math.max(4,y)+'px)';
+}
+const hideTip=()=>{tip.style.opacity=0};
+
+/* ---------------- zoom & pan ---------------- */
+function clamp(nk,ntx,nty){
+  nk=Math.max(1,Math.min(ZMAX,nk));
+  const [x0,y0,w,h]=VB;
+  ntx=Math.min(x0-x0*nk,Math.max(x0+w-(x0+w)*nk,ntx));
+  nty=Math.min(y0-y0*nk,Math.max(y0+h-(y0+h)*nk,nty));
+  return [nk,ntx,nty];
+}
+function setT(nk,ntx,nty){
+  [k,tx,ty]=clamp(nk,ntx,nty);
+  gZoom.setAttribute('transform','translate('+tx.toFixed(2)+' '+ty.toFixed(2)+') scale('+k.toFixed(4)+')');
+  svg.classList.toggle('zoomed',k>1.001);
+  updateRegions();
+  updateControls();
+}
+let anim=null;
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function animateTo(nk,ntx,nty){
+  [nk,ntx,nty]=clamp(nk,ntx,nty);
+  cancelAnimationFrame(anim);
+  if(reduceMotion){setT(nk,ntx,nty);return}
+  const k0=k,x0=tx,y0=ty,t0=performance.now(),D=380;
+  const step=now=>{
+    let p=Math.min(1,(now-t0)/D);p=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+    // interpolate in log-scale for a natural feel
+    const kk=k0*Math.pow(nk/k0,p);
+    const f=(nk===k0)?p:(kk-k0)/(nk-k0);
+    setT(kk,x0+(ntx-x0)*f,y0+(nty-y0)*f);
+    if(p<1)anim=requestAnimationFrame(step);
+  };
+  anim=requestAnimationFrame(step);
+}
+// zoom by factor around a point given in viewBox coordinates
+function zoomAt(f,px,py,smooth){
+  const nk=Math.max(1,Math.min(ZMAX,k*f));
+  const ntx=px-(px-tx)*nk/k,nty=py-(py-ty)*nk/k;
+  smooth?animateTo(nk,ntx,nty):setT(nk,ntx,nty);
+}
+function center(){return [VB[0]+VB[2]/2,VB[1]+VB[3]/2]}
+function zoomToBox(b){
+  const [x0,y0,x1,y1]=b,w=Math.max(x1-x0,1),h=Math.max(y1-y0,1);
+  let nk=Math.min(VB[2]/w,VB[3]/h)*0.5;
+  nk=Math.max(k,Math.min(Math.max(2,ZMAX/2),nk)); // comfortable level; never zoom out on click
+  const cx=(x0+x1)/2,cy=(y0+y1)/2,[mx,my]=center();
+  animateTo(nk,mx-cx*nk,my-cy*nk);
+}
+// client px -> viewBox coords
+function toVB(clientX,clientY){
+  const r=svg.getBoundingClientRect();
+  return [VB[0]+(clientX-r.left)/r.width*VB[2],VB[1]+(clientY-r.top)/r.height*VB[3]];
+}
+const unitsPerPx=()=>VB[2]/svg.getBoundingClientRect().width;
+
+$('zin').onclick=()=>{const [x,y]=center();zoomAt(2,x,y,true)};
+$('zout').onclick=()=>{const [x,y]=center();zoomAt(.5,x,y,true)};
+$('zreset').onclick=()=>animateTo(1,0,0);
+function updateControls(){
+  $('zin').disabled=k>=ZMAX-1e-3;$('zout').disabled=k<=1.001;$('zreset').disabled=k<=1.001;
+}
+
+// wheel: only with Ctrl / Cmd (also catches trackpad pinch on laptops). Plain scrolling scrolls the page.
+const isMac=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent);
+let hintTimer;
+svg.addEventListener('wheel',e=>{
+  if(e.ctrlKey||e.metaKey){
+    e.preventDefault();
+    const [x,y]=toVB(e.clientX,e.clientY);
+    zoomAt(Math.exp(-e.deltaY*(e.deltaMode===1?0.05:0.0025)),x,y,false);
+  }else{
+    const h=$('hint');h.textContent=(isMac?'⌘':'Ctrl')+' + scroll to zoom';h.style.opacity=1;
+    clearTimeout(hintTimer);hintTimer=setTimeout(()=>h.style.opacity=0,1200);
+  }
+},{passive:false});
+
+// pointer: drag to pan (only once zoomed in), click/tap to select. Pinch is ignored.
+const pointers=new Map();
+let drag=null,suppressClick=false;
+svg.addEventListener('pointerdown',e=>{
+  pointers.set(e.pointerId,e);
+  if(pointers.size>1){drag=null;return}
+  if(e.button!==0)return;
+  drag={x:e.clientX,y:e.clientY,tx,ty,moved:false,id:e.pointerId};
+  suppressClick=false;
+});
+svg.addEventListener('pointermove',e=>{
+  if(drag&&drag.id===e.pointerId&&pointers.size===1){
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!drag.moved&&Math.hypot(dx,dy)>5&&k>1.001){
+      drag.moved=true;svg.classList.add('dragging');hideTip();
+      try{svg.setPointerCapture(e.pointerId)}catch(_){}
+    }
+    if(drag.moved){const u=unitsPerPx();cancelAnimationFrame(anim);setT(k,drag.tx+dx*u,drag.ty+dy*u);return}
+  }
+  if(e.pointerType==='mouse'&&!drag){
+    const p=e.target.closest&&e.target.closest('.c');
+    p?showTip(C[p.dataset.k],e.clientX,e.clientY):hideTip();
+  }else if(e.pointerType==='mouse'&&drag&&!drag.moved){
+    const p=e.target.closest&&e.target.closest('.c');
+    p?showTip(C[p.dataset.k],e.clientX,e.clientY):hideTip();
+  }
+});
+function endPointer(e){
+  pointers.delete(e.pointerId);
+  if(drag&&drag.id===e.pointerId){
+    if(drag.moved)suppressClick=true;
+    svg.classList.remove('dragging');drag=null;
+  }
+}
+svg.addEventListener('pointerup',endPointer);
+svg.addEventListener('pointercancel',endPointer);
+svg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hideTip()});
+svg.addEventListener('click',e=>{
+  if(suppressClick){suppressClick=false;return}
+  const p=e.target.closest&&e.target.closest('.c');
+  if(p){select(p.dataset.k,true);if(e.pointerType!=='mouse'&&e.detail!==0)hideTip()}
+});
+svg.addEventListener('keydown',e=>{
+  const p=e.target.closest&&e.target.closest('.c');
+  if(p&&(e.key==='Enter'||e.key===' ')){e.preventDefault();select(p.dataset.k,true)}
+});
+svg.addEventListener('focusin',e=>{
+  const p=e.target.closest&&e.target.closest('.c');
+  if(p){const r=p.getBoundingClientRect();showTip(C[p.dataset.k],r.left+r.width/2,r.top+r.height/2)}
+});
+svg.addEventListener('focusout',hideTip);
+// stop double-tap / gesture zoom of the page inside the frame on iOS
+svg.addEventListener('gesturestart',e=>e.preventDefault());
+svg.addEventListener('dblclick',e=>e.preventDefault());
+
+/* ---------------- regions (visual only, loaded on first zoom) ---------------- */
+const regionCache={};   // key -> {d,labels} | 'loading' | 'none'
+let regionsWanted=false;
+function inView(b){
+  const vx0=(VB[0]-tx)/k,vy0=(VB[1]-ty)/k,vx1=(VB[0]+VB[2]-tx)/k,vy1=(VB[1]+VB[3]-ty)/k;
+  return b[2]>=vx0&&b[0]<=vx1&&b[3]>=vy0&&b[1]<=vy1;
+}
+let loadTimer=0;
+function updateRegions(){
+  if(!SHOW_REGIONS)return;
+  if(k>1.15)regionsWanted=true;
+  if(!regionsWanted)return;
+  // wait until zooming/panning settles, so we only fetch what ends up in view
+  clearTimeout(loadTimer);loadTimer=setTimeout(loadVisibleRegions,180);
+  styleRegions();
+}
+function loadVisibleRegions(){
+  for(const key in C){
+    const c=C[key];
+    if(c.t<1||c.o||regionCache[key])continue;
+    if(!inView(c.b))continue;
+    regionCache[key]='loading';
+    fetch('data/regions/'+key+'.json').then(r=>r.ok?r.json():null).then(d=>{
+      if(!d){regionCache[key]='none';return}
+      regionCache[key]=d;
+      const p=document.createElementNS(NS,'path');p.setAttribute('d',d.d);p.setAttribute('class','rl');p.dataset.k=key;
+      gR.appendChild(p);d.el=p;
+      styleRegions();
+    }).catch(()=>{regionCache[key]='none'});
+  }
+}
+function styleRegions(){
+  // lines: faint at world view, stronger as you zoom in
+  gR.style.opacity=Math.min(.75,.22+(k-1)*.16);
+  drawLabels();
+}
+const measure=(()=>{const cv=document.createElement('canvas').getContext('2d');let font='';const cache={};
+  return (txt,px)=>{const f='500 '+px+'px '+getComputedStyle(document.documentElement).getPropertyValue('--font');if(f!==font){font=f;cv.font=f;for(const x in cache)delete cache[x]}
+    return cache[txt]||(cache[txt]=cv.measureText(txt).width)}})();
+let labelFrame=0;
+function drawLabels(){
+  if(!SHOW_LABELS)return;
+  cancelAnimationFrame(labelFrame);
+  labelFrame=requestAnimationFrame(()=>{
+    gLab.textContent='';
+    if(k<1.5)return;
+    const u=unitsPerPx(),fpx=12,placed=[];
+    const frag=document.createDocumentFragment();
+    const all=[];
+    for(const key in regionCache){const d=regionCache[key];if(typeof d!=='object')continue;for(const l of d.labels)all.push([l,C[key].t])}
+    // biggest regions first so they win overlaps
+    all.sort((a,b)=>b[0].w*b[0].h-a[0].w*a[0].h);
+    for(const [l,t] of all){
+      const sw=l.w*k/u,sh=l.h*k/u,tw=measure(l.n,fpx);
+      if(sw<tw+10||sh<fpx+6)continue;
+      const x=l.x*k+tx,y=l.y*k+ty;
+      if(x<VB[0]||x>VB[0]+VB[2]||y<VB[1]||y>VB[1]+VB[3])continue;
+      const hw=(tw/2+3)*u,hh=(fpx/2+2)*u;
+      if(placed.some(p=>Math.abs(p[0]-x)<p[2]+hw&&Math.abs(p[1]-y)<p[3]+hh))continue;
+      placed.push([x,y,hw,hh]);
+      const el=document.createElementNS(NS,'text');
+      el.setAttribute('x',x.toFixed(1));el.setAttribute('y',y.toFixed(1));
+      el.setAttribute('class','lab on'+t);
+      el.setAttribute('font-size',(fpx*u).toFixed(2));
+      el.setAttribute('stroke-width',(2.5*u).toFixed(2));
+      el.textContent=l.n;frag.appendChild(el);
+    }
+    gLab.appendChild(frag);
+  });
+}
+window.addEventListener('resize',()=>{drawLabels();reportHeight()});
+
+/* ---------------- settings report (?check) ---------------- */
+function showReport(unknown,dupes){
+  const list=t=>Object.values(C).filter(c=>c.t===t&&!c.o).map(c=>c.n).sort();
+  let h='<div class="report"><h4>Settings check (only visible with ?check in the address)</h4>';
+  h+=unknown.length?'<p><b>Not recognised – fix the spelling or use the 3-letter code from COUNTRY-CODES.md:</b></p><ul>'+unknown.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'<p>✓ Every country name was recognised.</p>';
+  if(dupes.length)h+='<p><b>Listed as both dark and light green (dark green wins):</b></p><ul>'+dupes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>';
+  h+='<p><b>Dark green ('+list(2).length+'):</b> '+esc(list(2).join(', '))+'</p>';
+  h+='<p><b>Light green ('+list(1).length+'):</b> '+esc(list(1).join(', '))+'</p>';
+  h+='<p><b>Last reviewed:</b> '+esc(S.lastReviewed||'(not set)')+'</p></div>';
+  $('report').innerHTML=h;
+}
+
+/* ---------------- iframe height ---------------- */
+function reportHeight(){
+  requestAnimationFrame(()=>{
+    const h=Math.ceil(document.getElementById('app').getBoundingClientRect().height)+4;
+    if(h!==lastH&&window.parent!==window){lastH=h;window.parent.postMessage({type:'wikihouse-map-height',height:h},'*')}
+  });
+}
+if('ResizeObserver' in window)new ResizeObserver(reportHeight).observe($('app'));
+window.addEventListener('load',reportHeight);
+})();
+</script>
+</body>
+</html>

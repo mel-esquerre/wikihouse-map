@@ -1,0 +1,117 @@
+# WikiHouse partner map (production)
+
+The interactive map for the "Become a partner" page. It is hosted on Cloudflare and shown in Webflow through an iframe, because the map data is far bigger than Webflow's 10,000-character embed limit.
+
+```
+public/                  ← everything Cloudflare serves (this is the website)
+  index.html             the map: tooltip, panel, zoom, regions, iframe sizing
+  settings.js            ★ the only file non-developers edit
+  data/countries.json    country shapes (≈395 KB, ≈140 KB compressed)
+  data/regions/XXX.json  state/province lines + labels, loaded only on zoom
+  _headers               caching rules for Cloudflare
+webflow/embed-code.html  paste into a Webflow Code Embed element
+COUNTRY-CODES.md         every country name/code the settings file accepts
+wrangler.jsonc           Cloudflare Workers config
+build/                   regenerates public/data (only to change the drawing)
+```
+
+The first load is about 420 KB, against 1.1 MB for the prototype. There is no build step and nothing to install to deploy.
+
+---
+
+## 1. Put it on Cloudflare
+
+**Recommended: GitHub + Cloudflare, so edits deploy automatically**
+
+1. Create a GitHub repository (e.g. `wikihouse-partner-map`) under the WikiHouse organisation and upload this whole folder to it.
+2. In the Cloudflare dashboard, go to **Workers & Pages → Create** and import the GitHub repository. Cloudflare finds `wrangler.jsonc` and serves `public/` as a static site. You don't need a build command.
+   *If you'd rather use Cloudflare **Pages**:* connect the same repository and leave the build command empty. Set the build output directory to `public`.
+3. Add a custom domain that the team controls, e.g. `map.wikihouse.cc`, under the project's **Custom domains** settings. The free `*.workers.dev` / `*.pages.dev` address works in the meantime.
+
+From then on, every change committed to the repository goes live in about a minute.
+
+*No GitHub?* Pages also accepts a drag-and-drop upload of the `public` folder. You have to upload it again after every edit.
+
+## 2. Add it to the Webflow page
+
+1. On the partner page, keep the heading ("Where our partners and experience are") and the intro text as normal Webflow text, so the team can edit them there.
+2. Below them, add a **Code Embed** element. Paste in the contents of `webflow/embed-code.html`, and change `src="https://map.YOUR-DOMAIN.com/"` to the real address. The snippet is under 1,000 characters.
+3. Publish. The frame sets its own height to match the map, including when the panel opens. Buttons open in the main page, not inside the frame.
+
+> Check that the site's Webflow plan allows the Code Embed element. We haven't verified this.
+
+Don't add a `sandbox` attribute to the iframe. If someone insists on one, it must include `allow-scripts allow-same-origin allow-top-navigation-by-user-activation`.
+
+### Text that stays in Webflow (next to the map)
+
+- **Plain-text line for accessibility and search engines.** The map itself is invisible to Google and gives screen readers very little, so put a sentence like this just under it, and keep it in sync with `settings.js`:
+  *"WikiHouse partners are currently based in Australia, Germany, Hungary and the United Kingdom."*
+- **The two cards** from the prototype, "How it works in a new country" and "A note on climate". Their wording is in the handoff brief and in `../partner_map_mockup.html`.
+
+## 3. Editing the map (for non-developers)
+
+Open `public/settings.js` on GitHub, click the pencil icon, edit, then **Commit changes**. Every setting has a note beside it. In it you can:
+
+| To… | Change… |
+|---|---|
+| add or rename a partner | the `partners` section: `["Name", "City"],` |
+| make a country dark green | add it to `partners` (and remove it from `growing`) |
+| make a country light green | add its name to `growing` |
+| make a country grey | remove it from both lists |
+| change colours | `colours` (use hex like `"#1f6b3b"`) |
+| change any wording or button links | `text` and `links` |
+| update the review date | `lastReviewed` |
+
+**Check your edit:** open the map address with `?check` on the end, for example `https://map.wikihouse.cc/?check`. A yellow box lists any country name it didn't recognise, plus the current dark- and light-green lists. Visitors never see this box.
+
+If an edit breaks the file (usually a missing comma or quote mark), the map shows a red message instead of wrong information. Undo the last change on GitHub and it comes back.
+
+## 4. Matching the site's look
+
+- **Colours:** set them in `settings.js → colours`. The background defaults to `transparent`, so the Webflow section colour shows through.
+- **Font:** set `font.family` to the site's font name. If the font is from Google Fonts, put its CSS link in `font.stylesheet`. If the font was uploaded to Webflow, the frame can't reach it. Copy the font files into `public/fonts/`, add a small CSS file with `@font-face` rules, and point `font.stylesheet` to that CSS file.
+- **Dark mode:** `theme: "light"` by default. Only switch to `"auto"` if the Webflow page also follows the device's dark mode. Otherwise the map could go dark on a light page.
+
+## How it behaves
+
+- **Three tones, set per country:** dark green (partners are based here), light green (we're looking to grow the network here), grey (open source and free to use, but untested). Hovering shows the country and its status. Clicking or tapping opens the panel with that tone's next step and zooms in on the country.
+- **French and Dutch territories outside Europe** are grey and are labelled "Overseas territories of France / the Netherlands".
+- **Zoom:** you can zoom with the + / − / reset buttons or by clicking a country (up to 4×). The buttons go up to 8× (`zoom.max`), and Ctrl/⌘ + scroll also zooms. A plain scroll moves the page and shows a short "Ctrl + scroll to zoom" hint. Dragging pans the map once it's zoomed in, and the map can't be dragged off-screen. Pinch-zoom is disabled on phones.
+- **Regions (visual only):** state, province, Land and UK-nation lines appear in green-tier countries only. They load the first time someone zooms in and are faint when zoomed out, getting stronger closer in. English labels such as England, Bavaria or California appear only where the region is big enough to hold the name, and they never overlap. Regions don't change colours, tiers or the panel. Moving a country into a green tier makes its regions appear without a rebuild.
+- **Keyboard:** Tab moves between the green-tier countries and Enter opens the panel. The zoom buttons are reachable too. Grey countries aren't tab stops, because there are over 200 of them.
+- **Phones:** while the map is zoomed out, swiping over it scrolls the page as normal. Once zoomed in, swiping over the map pans it; reset to scroll past again.
+
+## Before launch – still to decide
+
+- [ ] **The real light-green list** and who owns and reviews it. The current one is a placeholder.
+- [ ] **Recheck the partner list** against the live partners page. The current names came from the prototype.
+- [ ] **Links** in `settings.js → links` are placeholders. Set the real "Become a partner", "All partners" and community forum addresses.
+- [ ] **Fonts and colours** from the site.
+- [ ] Who owns the Cloudflare account, the GitHub repository, the settings file and the "Last reviewed" date.
+- [ ] Check how disputed borders are drawn. They follow Natural Earth's choices.
+- [ ] Test on a real iPhone and Android phone inside the published Webflow page. It was tested in desktop and mobile Chrome (see below), but not on physical devices.
+
+## Changing the drawing itself (developers only)
+
+You only need this to change borders, simplification or how regions are grouped. You don't need it for colours, tiers or names.
+
+```
+cd build
+npm install
+npm run download   # Natural Earth data (public domain, no attribution needed)
+npm run build      # writes ../public/data
+```
+
+Notes: projection `geoNaturalEarth1` fitted to 1200×620, with Antarctica removed. Natural Earth rings are reversed when `geoArea > 2π`. UK districts are merged into the four nations by `gu_a3`, and French, Italian and Spanish provinces into their regions, with English names (see `GROUP_BY` / `GROUP_NAME` in `build.mjs`). Shared borders are simplified as TopoJSON so neighbouring countries still meet exactly.
+
+## What was tested
+
+Tested in headless Chrome at desktop width (1100 px) and on an emulated phone (390 px, touch):
+
+- hover, click and keyboard selection, and every panel type
+- buttons, Ctrl+wheel zoom, plain wheel passing through to the page, drag-pan and its limits
+- regions loading lazily, labels
+- the `?check` report
+- inside a cross-origin iframe: auto height, the page still scrolls over the map, and links open in the parent page
+
+There were no console errors.
