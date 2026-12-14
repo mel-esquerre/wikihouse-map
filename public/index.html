@@ -153,7 +153,8 @@ if(S.font&&S.font.stylesheet){const l=document.createElement('link');l.rel='styl
 
 const LAB={2:T.partners,1:T.growing,0:T.untested};
 $('legend').innerHTML=[2,1,0].map(t=>'<span><i style="background:var(--'+['untested','growing','partners'][t]+')"></i>'+esc(LAB[t])+'</span>').join('');
-$('meta').textContent=(T.lastReviewedLabel||'Last reviewed:')+' '+(S.lastReviewed||'');
+// "Last reviewed" line: shown only if a date is set in settings.js
+if(S.lastReviewed){$('meta').textContent=(T.lastReviewedLabel||'Last reviewed:')+' '+S.lastReviewed}else $('meta').remove();
 
 /* ---------------- matching country names ---------------- */
 const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/^the\s+/,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -517,7 +518,7 @@ function showReport(unknown,dupes){
   if(dupes.length)h+='<p><b>Listed in both partners and growing (partners wins):</b></p><ul>'+dupes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>';
   h+='<p><b>Partners are based here ('+list(2).length+'):</b> '+esc(list(2).join(', '))+'</p>';
   h+='<p><b>Growing the network ('+list(1).length+'):</b> '+esc(list(1).join(', '))+'</p>';
-  h+='<p><b>Last reviewed:</b> '+esc(S.lastReviewed||'(not set)')+'</p></div>';
+  h+='</div>';
   $('report').innerHTML=h;
 }
 

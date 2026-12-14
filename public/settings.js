@@ -15,8 +15,8 @@
 
 window.MAP_SETTINGS = {
 
-  // Shown under the map. Update it whenever you review the lists below.
-  lastReviewed: "December 2026",
+  // Optional "Last reviewed: …" line under the map. Leave "" to hide it.
+  lastReviewed: "",
 
   /* ---------------------------------------------------------------
      DARK GREEN – "WikiHouse partners are based here"
