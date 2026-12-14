@@ -78,15 +78,25 @@ const GROUP_NAME = {
   'Piemonte': 'Piedmont', 'Lombardia': 'Lombardy', 'Toscana': 'Tuscany', 'Sardegna': 'Sardinia', "Valle d'Aosta": 'Aosta Valley', 'Trentino-Alto Adige': 'Trentino-South Tyrol',
   'Andalucía': 'Andalusia', 'Cataluña': 'Catalonia', 'País Vasco': 'Basque Country', 'Islas Baleares': 'Balearic Islands', 'Canary Is.': 'Canary Islands', 'Foral de Navarra': 'Navarre', 'Aragón': 'Aragon', 'Castilla y León': 'Castile and León', 'Castilla-La Mancha': 'Castilla-La Mancha', 'Valenciana': 'Valencia',
 };
+// Outlying Australian islands belong to a state.
+const FOLD_AUS = {'Lord Howe Island': 'New South Wales', 'Macquarie Island': 'Tasmania'};
+// Short forms shown when the full name doesn't fit. US and Canada use the postal codes from the data.
+const ABBR = {
+  AUS: {'New South Wales': 'NSW', 'Victoria': 'VIC', 'Queensland': 'QLD', 'Western Australia': 'WA', 'South Australia': 'SA', 'Tasmania': 'TAS', 'Northern Territory': 'NT', 'Australian Capital Territory': 'ACT', 'Jervis Bay Territory': 'JBT'},
+  GBR: {'Northern Ireland': 'N. Ireland'},
+};
 const byCountry = {};
 for (const f of a1.features) {
   const p = f.properties, a3 = p.adm0_a3;
   if (!f.geometry || a3 === 'ATA') continue;
   const g = fixGeom(f.geometry);
   if (EUROPE_ONLY.has(a3) && !inEurope(g)) continue;
-  const gk = GROUP_BY[a3] ? (p[GROUP_BY[a3]] || p.name) : p.adm1_code;
-  const nm = GROUP_BY[a3] ? (GROUP_NAME[gk] || gk) : (p.name_en || p.name);
-  (byCountry[a3] = byCountry[a3] || []).push({type: 'Feature', properties: {g: gk, n: nm}, geometry: f.geometry});
+  let gk = GROUP_BY[a3] ? (p[GROUP_BY[a3]] || p.name) : p.adm1_code;
+  let nm = GROUP_BY[a3] ? (GROUP_NAME[gk] || gk) : (p.name_en || p.name);
+  if (a3 === 'AUS' && FOLD_AUS[p.name]) { nm = FOLD_AUS[p.name]; gk = 'AUS:' + nm; }
+  else if (a3 === 'AUS') gk = 'AUS:' + nm;
+  const ab = ABBR[a3] ? (ABBR[a3][nm] || null) : (['USA', 'CAN'].includes(a3) ? p.postal : null);
+  (byCountry[a3] = byCountry[a3] || []).push({type: 'Feature', properties: {g: gk, n: nm, a: ab}, geometry: f.geometry});
 }
 
 let regionCount = 0, regionBytes = 0;
@@ -100,7 +110,7 @@ for (const [a3, fs1] of Object.entries(byCountry)) {
   // merge each group into one region
   const merged = groups.map(gk => {
     const members = geoms.filter(g => g.properties.g === gk);
-    return {gk, n: members[0].properties.n, geom: merge(t, members)};
+    return {gk, n: members[0].properties.n, a: members[0].properties.a, geom: merge(t, members)};
   });
   // internal borders only: an arc used by two different groups
   const lines = mesh(t, t.objects.r, (a, b) => a !== b && a.properties.g !== b.properties.g);
@@ -112,10 +122,44 @@ for (const [a3, fs1] of Object.entries(byCountry)) {
     for (const p of polys(m.geom)) { const a = path.area(p); if (a > ba) { ba = a; best = p; } }
     if (!best || ba < 0.5) continue;
     const ring = best.coordinates.map(r => r.map(c => proj(c)));
-    const [x, y] = polylabel(ring, 0.05);
-    const bb = path.bounds(best);
-    // free width/height around the label point, roughly: distance to the bbox edges
-    labels.push({n: m.n, x: +x.toFixed(1), y: +y.toFixed(1), w: +(2 * Math.min(x - bb[0][0], bb[1][0] - x)).toFixed(1), h: +(2 * Math.min(y - bb[0][1], bb[1][1] - y)).toFixed(1)});
+    let [x, y] = polylabel(ring, 0.05);
+    // Free space around the label point *inside the shape*: cast rays left/right (on three rows)
+    // and up/down from the point to the nearest edge. Twice the nearest distance is the room a
+    // centred label has, so odd shapes (Louisiana, Florida, Michigan) are judged fairly.
+    const segs = [];
+    for (const r of ring) for (let i = 0; i < r.length - 1; i++) segs.push([r[i], r[i + 1]]);
+    const hit = (ox, oy, dx, dy) => { // distance along the ray to the nearest edge
+      let best = Infinity;
+      for (const [[ax, ay], [bx, by]] of segs) {
+        const ex = bx - ax, ey = by - ay, den = dx * ey - dy * ex;
+        if (Math.abs(den) < 1e-12) continue;
+        const t = ((ax - ox) * ey - (ay - oy) * ex) / den, u = ((ax - ox) * dy - (ay - oy) * dx) / den;
+        if (t > 0 && u >= 0 && u <= 1 && t < best) best = t;
+      }
+      return best;
+    };
+    // polylabel gives the point deepest inside the shape, but a label needs width more than depth.
+    // Try a few rows above and below it, centre the label on each row, and keep the roomiest.
+    const measureAt = (px, py) => {
+      const L = hit(px, py, -1, 0), R = hit(px, py, 1, 0);
+      if (!isFinite(L) || !isFinite(R)) return null;
+      const cx = px + (R - L) / 2;
+      let half = Infinity;
+      for (const dy of [-0.6, 0, 0.6]) half = Math.min(half, hit(cx, py + dy, 1, 0), hit(cx, py + dy, -1, 0));
+      const vh = Math.min(hit(cx, py, 0, 1), hit(cx, py, 0, -1));
+      if (!isFinite(half) || !isFinite(vh)) return null;
+      return {x: cx, y: py, w: 2 * half, h: 2 * vh};
+    };
+    const depth = Math.min(hit(x, y, 0, 1), hit(x, y, 0, -1));
+    let best2 = measureAt(x, y);
+    for (const f of [-0.6, -0.3, 0.3, 0.6]) {
+      const c = measureAt(x, y + f * depth);
+      // needs at least ~60% of the original depth so the label doesn't hug an edge
+      if (c && c.h >= 1.2 && (!best2 || (c.w > best2.w * 1.15 && c.h >= best2.h * 0.6))) best2 = c;
+    }
+    if (!best2) continue;
+    x = best2.x; y = best2.y; const half = best2.w / 2, vhalf = best2.h / 2;
+    labels.push({n: m.n, ...(m.a && m.a !== m.n ? {a: m.a} : {}), x: +x.toFixed(1), y: +y.toFixed(1), w: +(2 * half).toFixed(1), h: +(2 * vhalf).toFixed(1)});
   }
   const json = JSON.stringify({d, labels});
   fs.writeFileSync(`${OUT}/regions/${a3}.json`, json);

@@ -112,59 +112,68 @@ window.MAP_SETTINGS = {
   },
 
   /* ---------------------------------------------------------------
-     COLOURS – any CSS colour: "#1f6b3b", "rgb(31,107,59)" …
+     COLOURS – any CSS colour: "#111111", "rgb(17,17,17)" …
+     Matched to wikihouse.cc: white, black text and the site's warm grey
+     (#e2e3de), with two forest greens for the map tones.
+
+     Alternative palettes for the three map tones – to use one,
+     copy its three values over the matching lines below:
+       Plywood:     partners "#111111", growing "#c8a26c", untested "#e2e3de"
+       Monochrome:  partners "#111111", growing "#9b9b95", untested "#e2e3de"
      --------------------------------------------------------------- */
   colours: {
-    partners:  "#1f6b3b",   // dark green
-    growing:   "#9ad7a6",   // light green
-    untested:  "#d9d9d9",   // grey
+    partners:  "#24432f",   // "partners are based here" (dark forest green)
+    growing:   "#a9bfa6",   // "looking to grow the network here" (sage)
+    untested:  "#e2e3de",   // everything else (the site's warm grey)
     borders:   "#ffffff",   // lines between countries
-    regionLines: "#0f3d22", // state / province lines (shown faint)
-    selected:  "#111111",   // outline of the clicked country
-    text:      "#1d2420",
-    mutedText: "#5b6660",
-    background:"transparent", // behind the map; "transparent" lets the Webflow section show through
-    panel:     "#f4f6f5",   // the box below the map
-    panelLine: "#dfe5e1",
-    button:    "#1f6b3b",
+    regionLines: "#ffffff", // state / province / nation lines
+    selected:  "#24432f",   // hairline around the clicked country (it also darkens slightly)
+    sea:       "#ffffff",   // behind the land
+    text:      "#000000",
+    mutedText: "#666666",
+    background:"transparent", // around the map; "transparent" lets the Webflow section show through
+    panel:     "transparent", // the box below the map
+    panelLine: "#e2e3de",   // frame around the map
+    tagBackground: "#efefec", // small label pill in the panel
+    button:    "#000000",
     buttonText:"#ffffff",
-    tagOnPartners: "#ffffff", // text colour on the dark-green label in the panel
-    tagOnGrowing:  "#12301b", // text colour on the light-green label in the panel
   },
 
   /* Colours used only when theme is "dark" (or "auto" and the visitor's device is in dark mode) */
   darkColours: {
-    partners:  "#2f9a56",
-    growing:   "#6fae7d",
-    untested:  "#3b444a",
-    borders:   "#13181a",
-    regionLines: "#e8ece9",
+    partners:  "#7fa487",
+    growing:   "#3f5a46",
+    untested:  "#3a3b38",
+    borders:   "#111111",
+    regionLines: "#111111",
     selected:  "#ffffff",
-    text:      "#e8ece9",
-    mutedText: "#9aa6a0",
-    background:"#13181a",
-    panel:     "#1c2326",
-    panelLine: "#2c3539",
-    button:    "#6fcf8d",
-    buttonText:"#0c1a10",
-    tagOnPartners: "#ffffff",
-    tagOnGrowing:  "#0c1a10",
+    sea:       "#111111",
+    text:      "#ffffff",
+    mutedText: "#a0a09a",
+    background:"#111111",
+    panel:     "transparent",
+    panelLine: "#3a3b38",
+    tagBackground: "#2a2b28",
+    button:    "#ffffff",
+    buttonText:"#000000",
   },
 
   // "light", "dark", or "auto" (follow the visitor's device). Use "light"
   // unless the Webflow page itself switches to dark mode.
   theme: "light",
 
+  // "square" matches wikihouse.cc (square images and frames); "rounded" softens the map frame.
+  corners: "square",
+
   /* ---------------------------------------------------------------
      FONT – match the Webflow site.
-     family:     the CSS font name(s), e.g. "'Inter', sans-serif"
-     stylesheet: a link to the font's CSS if it isn't a system font,
-                 e.g. "https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap"
-                 Leave "" for none.
+     The site looks like it uses Inter (or something very close).
+     ⚠ Check the real font name in Webflow (Site settings → Fonts, or the
+     Variables panel) and change these two lines if it's different.
      --------------------------------------------------------------- */
   font: {
-    family: "system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif",
-    stylesheet: "",
+    family: "'Inter', system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif",
+    stylesheet: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap",
   },
 
   /* ---------------------------------------------------------------
@@ -175,7 +184,14 @@ window.MAP_SETTINGS = {
     zoomOnClick: true,   // clicking a country zooms in on it as well as opening the panel
   },
   regions: {
-    show: true,          // state / province / nation lines in green countries
-    labels: true,        // their names, where there is room
+    show: true,          // state / province / nation lines
+    labels: true,        // their names (or short forms like "TX", "NSW" where the full name doesn't fit)
+    // Which countries show these lines. Add or remove countries here; it doesn't change their colour.
+    countries: [
+      "United States",
+      "Canada",
+      "Australia",
+      "United Kingdom",
+    ],
   },
 };

@@ -7,6 +7,7 @@
 <title>WikiHouse partner map</title>
 <style>
 :root{
+  --radius:0px;--sea:#fff;--background-solid:#fff;--tagBackground:#efefec;
   --partners:#1f6b3b;--growing:#9ad7a6;--untested:#d9d9d9;--borders:#fff;--regionLines:#0f3d22;--selected:#111;
   --text:#1d2420;--mutedText:#5b6660;--background:transparent;--panel:#f4f6f5;--panelLine:#dfe5e1;
   --button:#1f6b3b;--buttonText:#fff;--tagOnPartners:#fff;--tagOnGrowing:#12301b;
@@ -17,49 +18,52 @@ html,body{margin:0;background:var(--background);color:var(--text);font:16px/1.55
 body{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
 #app{padding:2px}
 
-.mapwrap{position:relative;border:1px solid var(--panelLine);border-radius:14px;overflow:hidden;background:var(--background)}
+.mapwrap{position:relative;border:1px solid var(--panelLine);border-radius:var(--radius);overflow:hidden;background:var(--sea)}
 #map{display:block;width:100%;height:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 #map.zoomed{touch-action:none;cursor:grab}
 #map.dragging{cursor:grabbing}
 .sea{fill:transparent}
 .c{stroke:var(--borders);stroke-width:.6px;stroke-linejoin:round;vector-effect:non-scaling-stroke;cursor:pointer;outline:none}
 .c.t2{fill:var(--partners)}.c.t1{fill:var(--growing)}.c.t0{fill:var(--untested)}
-@media (hover:hover){.c:hover{filter:brightness(1.08)}}
+@media (hover:hover){.c:hover:not(.is-sel){filter:brightness(1.06)}}
 .c:focus-visible{stroke:var(--selected);stroke-width:2px}
 #map.dragging .c{cursor:grabbing}
-.sel{fill:none;stroke:var(--selected);stroke-width:1.8px;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
+/* selected country: a slightly deeper fill and a hairline, rather than a heavy outline */
+.c.is-sel{filter:brightness(.84) saturate(1.1)}
+.sel{fill:none;stroke:var(--selected);stroke-width:1px;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
 .rl{fill:none;stroke:var(--regionLines);stroke-width:.6px;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none;transition:opacity .2s}
 .lab{fill:var(--text);font-family:var(--font);text-anchor:middle;dominant-baseline:central;pointer-events:none;paint-order:stroke;stroke-linejoin:round}
 .lab.on2{stroke:var(--partners);fill:#fff}
 .lab.on1{stroke:var(--growing)}
 
 .controls{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
-.controls button{width:34px;height:34px;border-radius:8px;border:1px solid var(--panelLine);background:var(--panel);color:var(--text);font:600 18px/1 var(--font);cursor:pointer;display:grid;place-items:center;padding:0}
+.controls button{width:34px;height:34px;border-radius:999px;border:1px solid var(--text);background:var(--background-solid);color:var(--text);font:400 18px/1 var(--font);cursor:pointer;display:grid;place-items:center;padding:0}
 .controls button:hover{filter:brightness(.96)}
 .controls button:disabled{opacity:.4;cursor:default}
 .controls button:focus-visible{outline:2px solid var(--button);outline-offset:2px}
 .controls svg{width:16px;height:16px}
 
-#tip{position:absolute;left:0;top:0;pointer-events:none;background:#fff;color:#1d2420;border:1px solid var(--panelLine);padding:5px 10px;border-radius:6px;font-size:14px;line-height:1.35;box-shadow:0 2px 10px rgba(0,0,0,.18);opacity:0;max-width:min(320px,80%);z-index:3;transition:opacity .1s}
-#tip b{font-weight:600}
+#tip{position:absolute;left:0;top:0;pointer-events:none;background:var(--background-solid);color:var(--text);border:1px solid var(--text);padding:5px 10px;border-radius:var(--radius);font-size:14px;line-height:1.35;opacity:0;max-width:min(320px,80%);z-index:3;transition:opacity .1s}
+#tip b{font-weight:500}
 #hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(20,24,22,.85);color:#fff;font-size:13px;padding:6px 12px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap;z-index:3}
 
 .legend{display:flex;flex-wrap:wrap;gap:8px 26px;margin:14px 2px 0;font-size:15px}
 .legend span{display:inline-flex;align-items:center;gap:9px}
-.legend i{width:18px;height:18px;border-radius:4px;display:inline-block;border:1px solid var(--panelLine);flex:none}
+.legend i{width:16px;height:16px;border-radius:var(--radius);display:inline-block;flex:none}
 .meta{color:var(--mutedText);font-size:13px;margin:10px 2px 0}
 
-#panel{margin-top:18px;background:var(--panel);border:1px solid var(--panelLine);border-radius:14px;padding:22px 24px;min-height:150px}
-#panel h3{margin:0 0 4px;font-size:22px;line-height:1.25}
+#panel{margin-top:18px;background:var(--panel);border-top:1px solid var(--text);border-radius:var(--radius);padding:20px 24px 22px;min-height:150px}
+#panel h3{margin:0 0 4px;font-size:24px;line-height:1.2;font-weight:500;letter-spacing:-.01em}
+#panel b{font-weight:500}
 #panel ul{margin:8px 0 14px;padding-left:20px}
 #panel li{margin:2px 0}
 #panel p{margin:6px 0 12px;max-width:760px}
-.tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;margin-bottom:10px}
-.tag.t2{background:var(--partners);color:var(--tagOnPartners)}
-.tag.t1{background:var(--growing);color:var(--tagOnGrowing)}
-.tag.t0{background:var(--untested);color:var(--text)}
+.tag{display:inline-flex;align-items:center;gap:7px;font-size:14px;padding:2px 11px 2px 9px;border-radius:999px;margin-bottom:10px;background:var(--tagBackground);color:var(--text)}
+.tag::before{content:"";width:10px;height:10px;border-radius:var(--radius);flex:none}
+.tag.t2::before{background:var(--partners)}.tag.t1::before{background:var(--growing)}.tag.t0::before{background:var(--untested);box-shadow:inset 0 0 0 1px var(--mutedText)}
 .btns{display:flex;flex-wrap:wrap;gap:10px}
-.btn{display:inline-block;background:var(--button);color:var(--buttonText);padding:9px 18px;border-radius:999px;font-weight:600;text-decoration:none;font-size:15px;border:1px solid var(--button)}
+.btn{display:inline-block;background:var(--button);color:var(--buttonText);padding:8px 18px;border-radius:999px;font-weight:500;text-decoration:none;font-size:15px;border:1px solid var(--button)}
+.btn::after{content:" \2192"}
 .btn.ghost{background:transparent;color:var(--button)}
 .btn:focus-visible{outline:2px solid var(--button);outline-offset:2px}
 
@@ -125,6 +129,8 @@ if(!S||typeof S!=='object'){
 const T=Object.assign({},S.text||{});
 const L=S.links||{};
 const ZMAX=Math.max(2,Math.min(20,+(S.zoom&&S.zoom.max)||8));
+// On narrow screens (phones) the whole map is small, so allow proportionally more zoom (up to 2.5x the setting).
+const zmax=()=>ZMAX*Math.max(1,Math.min(2.5,1000/(svg.getBoundingClientRect().width||1000)));
 const ZOOM_ON_CLICK=!(S.zoom&&S.zoom.zoomOnClick===false);
 const SHOW_REGIONS=!(S.regions&&S.regions.show===false);
 const SHOW_LABELS=SHOW_REGIONS&&!(S.regions&&S.regions.labels===false);
@@ -134,6 +140,8 @@ function applyTheme(){
   const c=Object.assign({},S.colours||{},dark?(S.darkColours||{}):{});
   const r=document.documentElement.style;
   for(const k in c) if(typeof c[k]==='string'&&c[k]) r.setProperty('--'+k,c[k]);
+  r.setProperty('--background-solid',c.sea&&c.sea!=='transparent'?c.sea:(dark?'#13181a':'#fff'));
+  if(S.corners==='rounded')r.setProperty('--radius','12px');
 }
 applyTheme();
 if(S.theme==='auto') matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
@@ -180,6 +188,10 @@ function init(data){
     C[key].t=1;
   }
   for(const key in C) C[key].p=P[key]||[];
+  // countries that show state/province lines (settings.regions.countries); without a list, all green countries
+  const RC=S.regions&&Array.isArray(S.regions.countries)?S.regions.countries:null;
+  if(RC){for(const name of RC){const key=find(name);if(key)C[key].r=true;else unknown.push(name+' (in regions.countries)')}}
+  else for(const key in C) if(C[key].t>0&&!C[key].o) C[key].r=true;
 
   // draw
   const frag=document.createDocumentFragment();
@@ -218,7 +230,8 @@ function showPanel(c){
 }
 function select(key,zoomTo){
   const c=C[key];if(!c)return;
-  selectedKey=key;
+  if(selectedKey&&C[selectedKey])C[selectedKey].el.classList.remove('is-sel');
+  selectedKey=key;c.el.classList.add('is-sel');
   gSel.innerHTML='';
   const o=document.createElementNS(NS,'path');o.setAttribute('d',c.el.getAttribute('d'));o.setAttribute('class','sel');gSel.appendChild(o);
   showPanel(c);
@@ -240,7 +253,7 @@ const hideTip=()=>{tip.style.opacity=0};
 
 /* ---------------- zoom & pan ---------------- */
 function clamp(nk,ntx,nty){
-  nk=Math.max(1,Math.min(ZMAX,nk));
+  nk=Math.max(1,Math.min(zmax(),nk));
   const [x0,y0,w,h]=VB;
   ntx=Math.min(x0-x0*nk,Math.max(x0+w-(x0+w)*nk,ntx));
   nty=Math.min(y0-y0*nk,Math.max(y0+h-(y0+h)*nk,nty));
@@ -272,7 +285,7 @@ function animateTo(nk,ntx,nty){
 }
 // zoom by factor around a point given in viewBox coordinates
 function zoomAt(f,px,py,smooth){
-  const nk=Math.max(1,Math.min(ZMAX,k*f));
+  const nk=Math.max(1,Math.min(zmax(),k*f));
   const ntx=px-(px-tx)*nk/k,nty=py-(py-ty)*nk/k;
   smooth?animateTo(nk,ntx,nty):setT(nk,ntx,nty);
 }
@@ -280,7 +293,7 @@ function center(){return [VB[0]+VB[2]/2,VB[1]+VB[3]/2]}
 function zoomToBox(b){
   const [x0,y0,x1,y1]=b,w=Math.max(x1-x0,1),h=Math.max(y1-y0,1);
   let nk=Math.min(VB[2]/w,VB[3]/h)*0.5;
-  nk=Math.max(k,Math.min(Math.max(2,ZMAX/2),nk)); // comfortable level; never zoom out on click
+  nk=Math.max(k,Math.min(Math.max(2,zmax()/2),nk)); // comfortable level; never zoom out on click
   const cx=(x0+x1)/2,cy=(y0+y1)/2,[mx,my]=center();
   animateTo(nk,mx-cx*nk,my-cy*nk);
 }
@@ -295,7 +308,7 @@ $('zin').onclick=()=>{const [x,y]=center();zoomAt(2,x,y,true)};
 $('zout').onclick=()=>{const [x,y]=center();zoomAt(.5,x,y,true)};
 $('zreset').onclick=()=>animateTo(1,0,0);
 function updateControls(){
-  $('zin').disabled=k>=ZMAX-1e-3;$('zout').disabled=k<=1.001;$('zreset').disabled=k<=1.001;
+  $('zin').disabled=k>=zmax()-1e-3;$('zout').disabled=k<=1.001;$('zreset').disabled=k<=1.001;
 }
 
 // wheel: only with Ctrl / Cmd (also catches trackpad pinch on laptops). Plain scrolling scrolls the page.
@@ -386,7 +399,7 @@ function updateRegions(){
 function loadVisibleRegions(){
   for(const key in C){
     const c=C[key];
-    if(c.t<1||c.o||regionCache[key])continue;
+    if(!c.r||regionCache[key])continue;
     if(!inView(c.b))continue;
     regionCache[key]='loading';
     fetch('data/regions/'+key+'.json').then(r=>r.ok?r.json():null).then(d=>{
@@ -413,18 +426,32 @@ function drawLabels(){
   labelFrame=requestAnimationFrame(()=>{
     gLab.textContent='';
     if(k<1.5)return;
-    const u=unitsPerPx(),fpx=12,placed=[];
+    const u=unitsPerPx(),placed=[];
+    // keep labels out from under the zoom buttons
+    {const cr=document.querySelector('.controls').getBoundingClientRect(),sr=svg.getBoundingClientRect();
+     const cx0=VB[0]+(cr.left-sr.left-4)*u,cy1=VB[1]+(cr.bottom-sr.top+4)*u;
+     const w2=(VB[0]+VB[2]-cx0)/2,h2=(cy1-VB[1])/2;placed.push([cx0+w2,VB[1]+h2,w2,h2])}
     const frag=document.createDocumentFragment();
     const all=[];
     for(const key in regionCache){const d=regionCache[key];if(typeof d!=='object')continue;for(const l of d.labels)all.push([l,C[key].t])}
     // biggest regions first so they win overlaps
     all.sort((a,b)=>b[0].w*b[0].h-a[0].w*a[0].h);
     for(const [l,t] of all){
-      const sw=l.w*k/u,sh=l.h*k/u,tw=measure(l.n,fpx);
-      if(sw<tw+10||sh<fpx+6)continue;
+      const sw=l.w*k/u,sh=l.h*k/u;
+      // Full name at 12px, then 10px; then the abbreviation (e.g. "RI", "NSW") at 12px, then 10px.
+      // Near full zoom, small regions get their abbreviation even if it slightly overflows, so none are left out.
+      let txt=null,fpx=12,tw=0;
+      for(const [t2,f,pad,minH] of [[l.n,12,6,15],[l.n,10,5,12.5],[l.a,12,4,14],[l.a,10,3,11]]){
+        if(!t2)continue;const w2=measure(t2,f);
+        if(sw>=w2+pad&&sh>=minH){txt=t2;fpx=f;tw=w2;break}
+      }
+      const short=l.a||(l.n.length<=7?l.n:null);
+      if(!txt&&short&&k>=zmax()*0.6){txt=short;fpx=10;tw=measure(short,10)}
+      if(!txt)continue;
       const x=l.x*k+tx,y=l.y*k+ty;
-      if(x<VB[0]||x>VB[0]+VB[2]||y<VB[1]||y>VB[1]+VB[3])continue;
       const hw=(tw/2+3)*u,hh=(fpx/2+2)*u;
+      // only draw labels that fit fully inside the frame (no half-cut names at the edges)
+      if(x-hw<VB[0]||x+hw>VB[0]+VB[2]||y-hh<VB[1]||y+hh>VB[1]+VB[3])continue;
       if(placed.some(p=>Math.abs(p[0]-x)<p[2]+hw&&Math.abs(p[1]-y)<p[3]+hh))continue;
       placed.push([x,y,hw,hh]);
       const el=document.createElementNS(NS,'text');
@@ -432,7 +459,7 @@ function drawLabels(){
       el.setAttribute('class','lab on'+t);
       el.setAttribute('font-size',(fpx*u).toFixed(2));
       el.setAttribute('stroke-width',(2.5*u).toFixed(2));
-      el.textContent=l.n;frag.appendChild(el);
+      el.textContent=txt;frag.appendChild(el);
     }
     gLab.appendChild(frag);
   });
