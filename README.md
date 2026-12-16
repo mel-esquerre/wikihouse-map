@@ -4,7 +4,7 @@
 
 - **Repository:** `wikihouse-map` on a personal GitHub account for now, previewed with GitHub Pages. Plan: join the WikiHouse GitHub organisation, turn Pages off, transfer the repository, then connect it to the WikiHouse Cloudflare account.
 - **Why Cloudflare, not Webflow:** Webflow allows 50,000 characters of custom code across the whole site; the country shapes alone are about 395,000 characters. Webflow only holds a small embed snippet.
-- **Colours:** dark forest green `#24432f` = partners are based here; sage `#a9bfa6` = looking to grow the network; the site's warm grey `#e2e3de` = everything else.
+- **Colours:** dark forest green `#24432f` = Partners here; sage `#a9bfa6` = Looking for partners; the site's warm grey `#e2e3de` = everywhere else (no label).
 - **Styling:** matched to wikihouse.cc: square frame, black pill buttons with →, light-grey tag pills, a thin rule above the panel, Inter as a stand-in font (the real font is still to be confirmed in Webflow). A selected country gets a slightly deeper fill and a hairline, not a heavy outline.
 - **Region lines:** only in the United States, Canada, Australia and the United Kingdom (`settings.js → regions.countries`). Full names where they fit; otherwise standard short forms (TX, NSW, PE, N. Ireland), which appear for every region near full zoom.
 - **Licence:** none yet; to be agreed with whoever manages WikiHouse's GitHub (WikiHouse repositories use MPL-2.0 or MIT where a licence is set).
@@ -43,7 +43,7 @@ From then on, every change committed to the repository goes live in about a minu
 
 ## 2. Add it to the Webflow page
 
-1. On the partner page, keep the heading ("Where our partners and experience are") and the intro text as normal Webflow text, so the team can edit them there.
+1. On the partner page, keep the heading ("Where our partners are") and the intro text as normal Webflow text, so the team can edit them there.
 2. Below them, add a **Code Embed** element. Paste in the contents of `webflow/embed-code.html`, and change `src="https://map.YOUR-DOMAIN.com/"` to the real address. The snippet is under 1,000 characters.
 3. Publish. The frame sets its own height to match the map, including when the panel opens. Buttons open in the main page, not inside the frame.
 
@@ -55,7 +55,6 @@ Don't add a `sandbox` attribute to the iframe. If someone insists on one, it mus
 
 - **Plain-text line for accessibility and search engines.** The map itself is invisible to Google and gives screen readers very little, so put a sentence like this just under it, and keep it in sync with `settings.js`:
   *"WikiHouse partners are currently based in Australia, Germany, Hungary and the United Kingdom."*
-- **The two cards** from the prototype, "How it works in a new country" and "A note on climate". Their wording is in the handoff brief and in `../partner_map_mockup.html`.
 
 ## Partner list from the Webflow CMS (under the map)
 
@@ -67,9 +66,8 @@ The partner details (photo, name, city, roles, description) come from the **Part
 **Webflow set-up (once):**
 1. Put the Partners Collection List directly under the map's Code Embed. Turn off pagination.
 2. Add the class `wh-partner-list` to the Collection List Wrapper and `wh-partner` to the Collection Item. Inside each item, add `wh-partner-country` to the text bound to the partner's country (e.g. "UK", "Germany").
-3. After the list, add a right-aligned link "Do you want to be on this list? Find out more →" pointing to the Become a partner page, with the class `wh-partner-after`. It only shows while a country's partners are showing.
+3. After the list, add a black **Become a partner →** button (the site's button style) pointing to the Become a WikiHouse partner page, with the class `wh-partner-after`. It only shows while a country's partners are showing.
 4. Add a Code Embed after the list and paste in `webflow/partner-list-filter.html`.
-5. Below that, add "A note on climate" as a small ⓘ footnote, styled like the Disclaimer on the partners page.
 
 Custom code only runs on the published site (or the staging `.webflow.io` address), not inside the Designer, so the Designer will show the full list.
 
@@ -95,12 +93,12 @@ If an edit breaks the file (usually a missing comma or quote mark), the map show
 ## 4. Matching the site's look
 
 - **Colours:** set in `settings.js → colours`, matched to wikihouse.cc. Two alternative palettes (Plywood and Monochrome) are noted in the file. The background is `transparent`, so the Webflow section colour shows through.
-- **Font:** currently Inter, as a stand-in. Set `font.family` to the site's real font name. If the font is from Google Fonts, put its CSS link in `font.stylesheet`. If the font was uploaded to Webflow, the frame can't reach it. Copy the font files into `public/fonts/`, add a small CSS file with `@font-face` rules, and point `font.stylesheet` to that CSS file.
+- **Font:** Inter, the site's own font. If the font is from Google Fonts, put its CSS link in `font.stylesheet`. If the font was uploaded to Webflow, the frame can't reach it. Copy the font files into `public/fonts/`, add a small CSS file with `@font-face` rules, and point `font.stylesheet` to that CSS file.
 - **Dark mode:** `theme: "light"` by default. Only switch to `"auto"` if the Webflow page also follows the device's dark mode. Otherwise the map could go dark on a light page.
 
 ## How it behaves
 
-- **Three tones, set per country:** dark forest green (partners are based here), sage (we're looking to grow the network here), warm grey (open source and free to use, but untested). Hovering shows the country and its status. Clicking or tapping opens the panel with that tone's next step and zooms in on the country.
+- **Three tones, set per country:** dark forest green (Partners here), sage (Looking for partners), warm grey (everywhere else, deliberately unlabelled: it's left out of the legend and hover text, and the panel explains it on click). Hovering shows the country and its status. Clicking or tapping opens the panel with that tone's next step and zooms in on the country.
 - **French and Dutch territories outside Europe** are grey and are labelled "Overseas territories of France / the Netherlands".
 - **Zoom:** you can zoom with the + / − / reset buttons or by clicking a country (up to 4×). The buttons go up to 8× (`zoom.max`), and Ctrl/⌘ + scroll also zooms. A plain scroll moves the page and shows a short "Ctrl + scroll to zoom" hint. Dragging pans the map once it's zoomed in, and the map can't be dragged off-screen. Pinch-zoom is disabled on phones.
 - **Regions (visual only):** state, province and UK-nation lines appear only in the countries listed in `regions.countries` (currently the US, Canada, Australia and the UK). They load the first time someone zooms in. Names appear where they fit, otherwise a short form (TX, NSW, PE), and labels never overlap or sit under the zoom buttons. Phones can zoom further than desktops so labels still fit. Regions don't change colours, tiers or the panel.
@@ -113,7 +111,7 @@ If an edit breaks the file (usually a missing comma or quote mark), the map show
 - [ ] **Recheck the partner list** against the live partners page. The current names came from the prototype.
 - [ ] **Links** in `settings.js → links` are placeholders. Set the real "Become a partner", "All partners" and community forum addresses.
 - [x] **Colours** matched to the site (Forest).
-- [ ] **Font:** confirm the site's font name in Webflow (Inter is assumed).
+- [x] **Font:** Inter, confirmed.
 - [ ] Who owns the Cloudflare account, the GitHub repository, the settings file and the "Last reviewed" date.
 - [ ] Check how disputed borders are drawn. They follow Natural Earth's choices.
 - [ ] Test on a real iPhone and Android phone inside the published Webflow page. It was tested in desktop and mobile Chrome (see below), but not on physical devices.

@@ -21,6 +21,7 @@ body{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
 .mapwrap{position:relative;border:1px solid var(--panelLine);border-radius:var(--radius);overflow:hidden;background:var(--sea)}
 #map{display:block;width:100%;height:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 #map.zoomed{touch-action:none;cursor:grab}
+#map:focus{outline:none}
 #map.dragging{cursor:grabbing}
 .sea{fill:transparent}
 .c{stroke:var(--borders);stroke-width:.6px;stroke-linejoin:round;vector-effect:non-scaling-stroke;cursor:pointer;outline:none}
@@ -52,14 +53,17 @@ body{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
 .legend i{width:16px;height:16px;border-radius:var(--radius);display:inline-block;flex:none}
 .meta{color:var(--mutedText);font-size:13px;margin:10px 2px 0}
 
-#panel{margin-top:18px;background:var(--panel);border-top:1px solid var(--text);border-radius:var(--radius);padding:20px 0 6px;min-height:120px}
-#panel h3{margin:0 0 4px;font-size:24px;line-height:1.2;font-weight:500;letter-spacing:-.01em}
+#panel{margin-top:18px;background:var(--panel);border-top:1px solid var(--text);border-radius:var(--radius);padding:20px 0 6px}
+#panel h3{margin:0 0 8px;font-size:24px;line-height:1.2;font-weight:500;letter-spacing:-.01em}
 #panel b{font-weight:500}
 #panel ul{margin:8px 0 14px;padding-left:20px}
 #panel li{margin:2px 0}
 #panel p{margin:6px 0 12px;max-width:640px}
+#panel h3 .sw{display:inline-block;width:14px;height:14px;margin-right:10px;vertical-align:1px;border-radius:var(--radius)}
+#panel h3 .sw.t2{background:var(--partners)}#panel h3 .sw.t1{background:var(--growing)}#panel h3 .sw.t0{background:var(--untested);box-shadow:inset 0 0 0 1px var(--mutedText)}
+#panel p.start{margin:0;color:var(--mutedText);font-size:15px}
 #panel p.aside{margin-top:16px;font-size:14px;color:var(--mutedText)}
-#panel p.aside a{color:var(--text)}
+#panel p.aside a,#panel p a{color:var(--text)}
 .tag{display:inline-flex;align-items:center;gap:7px;font-size:14px;padding:2px 11px 2px 9px;border-radius:999px;margin-bottom:10px;background:var(--tagBackground);color:var(--text)}
 .tag::before{content:"";width:10px;height:10px;border-radius:var(--radius);flex:none}
 .tag.t2::before{background:var(--partners)}.tag.t1::before{background:var(--growing)}.tag.t0::before{background:var(--untested);box-shadow:inset 0 0 0 1px var(--mutedText)}
@@ -152,7 +156,8 @@ if(S.font&&S.font.family) document.documentElement.style.setProperty('--font',S.
 if(S.font&&S.font.stylesheet){const l=document.createElement('link');l.rel='stylesheet';l.href=S.font.stylesheet;document.head.appendChild(l)}
 
 const LAB={2:T.partners,1:T.growing,0:T.untested};
-$('legend').innerHTML=[2,1,0].map(t=>'<span><i style="background:var(--'+['untested','growing','partners'][t]+')"></i>'+esc(LAB[t])+'</span>').join('');
+// a tone with an empty label in settings.js is left out of the legend and the hover text
+$('legend').innerHTML=[2,1,0].filter(t=>LAB[t]).map(t=>'<span><i style="background:var(--'+['untested','growing','partners'][t]+')"></i>'+esc(LAB[t])+'</span>').join('');
 // "Last reviewed" line: shown only if a date is set in settings.js
 if(S.lastReviewed){$('meta').textContent=(T.lastReviewedLabel||'Last reviewed:')+' '+S.lastReviewed}else $('meta').remove();
 
@@ -248,10 +253,12 @@ function displayName(c){return c.o?'Overseas territories of '+(C[c.o]?C[c.o].n:'
 /* ---------------- panel ---------------- */
 const a=(href,label,cls)=>href?'<a class="btn'+(cls?' '+cls:'')+'" href="'+esc(href)+'" target="_top">'+esc(label)+'</a>':'';
 function showStart(){
-  panel.innerHTML='<span class="tag t0">'+esc(T.startTag)+'</span><h3>'+esc(T.startTitle)+'</h3><p>'+esc(T.startBody)+'</p>';
+  // before anything is clicked: one quiet instruction (tag and extra text only if set in settings.js)
+  panel.innerHTML=(T.startTag?'<span class="tag t0">'+esc(T.startTag)+'</span>':'')+'<p class="start">'+esc(T.startTitle||'Click or tap a country')+'</p>'+(T.startBody?'<p>'+esc(T.startBody)+'</p>':'');
 }
 function showPanel(c){
-  let h='<span class="tag t'+c.t+'">'+esc(LAB[c.t])+'</span><h3>'+esc(displayName(c))+'</h3>';
+  // country name with a small square of its map colour; the first sentence below states its status
+  let h='<h3><span class="sw t'+c.t+'" aria-hidden="true"></span>'+esc(displayName(c))+'</h3>';
   if(c.t===2&&LIST_MODE){
     // the partner list on the page below is the main content here, so the panel stays short
     const n=COUNTS[c.k]||0;
@@ -263,9 +270,15 @@ function showPanel(c){
   }else if(c.t===1){
     h+='<p>'+esc(T.growingBody)+'</p>'+(T.newCountryBody?'<p>'+esc(T.newCountryBody)+'</p>':'')+'<div class="btns">'+a(L.becomePartner,T.becomePartnerButton)+'</div>';
   }else{
-    h+='<p>'+esc(T.untestedBody)+'</p>'+(T.newCountryBody?'<p>'+esc(T.newCountryBody)+'</p>':'')+'<div class="btns">'+a(L.becomePartner,T.becomePartnerButton)+'</div>'+(T.untestedBody2?'<p class="aside">'+esc(T.untestedBody2)+' '+(L.forum?'<a href="'+esc(L.forum)+'" target="_top">'+esc(T.forumButton)+'</a>':'')+'</p>':'');
+    // grey: not open for partners yet; points to the community forum instead
+    h+='<p>'+linkLine(T.untestedBody)+'</p>'+(T.untestedBody2?'<p class="aside">'+linkLine(T.untestedBody2)+'</p>':'');
   }
   panel.innerHTML=h;
+}
+// "{forum}" and "{contact}" in a text become links (plain text if no address is set)
+function linkLine(txt){
+  const lk=(href,label)=>href?'<a href="'+esc(href)+'" target="_top">'+esc(label)+'</a>':esc(label);
+  return esc(txt).replace('{forum}',lk(L.forum,T.forumButton||'community forum')).replace('{contact}',lk(L.contact,T.contactText||'contact us'));
 }
 function select(key,zoomTo){
   const c=C[key];if(!c)return;
@@ -285,7 +298,7 @@ function deselect(){
 
 /* ---------------- tooltip ---------------- */
 function showTip(c,clientX,clientY){
-  tip.innerHTML='<b>'+esc(displayName(c))+'</b> – '+esc(LAB[c.t]);
+  tip.innerHTML='<b>'+esc(displayName(c))+'</b>'+(LAB[c.t]?' – '+esc(LAB[c.t]):'');
   tip.style.opacity=1;
   const r=wrap.getBoundingClientRect(),tw=tip.offsetWidth,th=tip.offsetHeight;
   let x=clientX-r.left+14,y=clientY-r.top+14;
