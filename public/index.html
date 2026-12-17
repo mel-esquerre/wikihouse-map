@@ -50,7 +50,7 @@ body{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
 
 .legend{display:flex;flex-wrap:wrap;gap:8px 26px;margin:14px 2px 0;font-size:15px}
 .legend span{display:inline-flex;align-items:center;gap:9px}
-.legend i{width:16px;height:16px;border-radius:var(--radius);display:inline-block;flex:none}
+.legend i{width:14px;height:14px;border-radius:50%;display:inline-block;flex:none}
 .meta{color:var(--mutedText);font-size:13px;margin:10px 2px 0}
 
 #panel{margin-top:18px;background:var(--panel);border-top:1px solid var(--text);border-radius:var(--radius);padding:20px 0 6px}
@@ -59,7 +59,7 @@ body{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
 #panel ul{margin:8px 0 14px;padding-left:20px}
 #panel li{margin:2px 0}
 #panel p{margin:6px 0 12px;max-width:640px}
-#panel h3 .sw{display:inline-block;width:14px;height:14px;margin-right:10px;vertical-align:1px;border-radius:var(--radius)}
+#panel h3 .sw{display:inline-block;width:14px;height:14px;margin-left:10px;vertical-align:1px;border-radius:50%}
 #panel h3 .sw.t2{background:var(--partners)}#panel h3 .sw.t1{background:var(--growing)}#panel h3 .sw.t0{background:var(--untested);box-shadow:inset 0 0 0 1px var(--mutedText)}
 #panel p.start{margin:0;color:var(--mutedText);font-size:15px}
 #panel p.aside{margin-top:16px;font-size:14px;color:var(--mutedText)}
@@ -258,7 +258,7 @@ function showStart(){
 }
 function showPanel(c){
   // country name with a small square of its map colour; the first sentence below states its status
-  let h='<h3><span class="sw t'+c.t+'" aria-hidden="true"></span>'+esc(displayName(c))+'</h3>';
+  let h='<h3>'+esc(displayName(c))+'<span class="sw t'+c.t+'" aria-hidden="true"></span></h3>';
   if(c.t===2&&LIST_MODE){
     // the partner list on the page below is the main content here, so the panel stays short
     const n=COUNTS[c.k]||0;

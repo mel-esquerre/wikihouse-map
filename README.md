@@ -107,9 +107,10 @@ If an edit breaks the file (usually a missing comma or quote mark), the map show
 
 ## Before launch – still to decide
 
-- [x] **Growth (sage) list for Europe** agreed. Still open: the US, Canada, Japan and New Zealand, plus Russia, Belarus and Turkey. Who owns and reviews the list?
+- [x] **Growth (sage) list** agreed: Europe, Greenland, the US, Canada, Japan, New Zealand, Argentina, Chile and South Africa. Russia, Belarus and Turkey stay grey.
 - [ ] **Recheck the partner list** against the live partners page. The current names came from the prototype.
-- [ ] **Links** in `settings.js → links` are placeholders. Set the real "Become a partner", "All partners" and community forum addresses.
+- [x] **Links:** Become a partner → https://www.wikihouse.cc/become-a-partner; forum → https://community.wikihouse.cc/.
+- [x] **Contact:** "contact us" in grey countries → https://www.wikihouse.cc/contact.
 - [x] **Colours** matched to the site (Forest).
 - [x] **Font:** Inter, confirmed.
 - [ ] Who owns the Cloudflare account, the GitHub repository, the settings file and the "Last reviewed" date.

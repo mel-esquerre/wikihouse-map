@@ -50,8 +50,8 @@ window.MAP_SETTINGS = {
 
   /* ---------------------------------------------------------------
      LIGHT GREEN – "We're looking to grow the network here"
-     Agreed December 2026: Western, Northern and Eastern Europe. The four
-     countries at the end are still placeholders from the first prototype.
+     Agreed December 2026. Russia, Belarus and Turkey are deliberately
+     left grey.
      To move a country to dark green, delete it here and add it to
      "partners" above. Every country not listed anywhere is grey.
      --------------------------------------------------------------- */
@@ -71,6 +71,7 @@ window.MAP_SETTINGS = {
     "Albania", "Kosovo", "Moldova", "Ukraine",
     // Outside Europe
     "Greenland",
+    "Argentina", "Chile", "South Africa",
     "United States", "Canada", "Japan", "New Zealand",
   ],
 
@@ -91,8 +92,8 @@ window.MAP_SETTINGS = {
     // Panel for each tone
     partnersBody: "Interested in joining them?",
     growingBody:  "We don’t have a partner here yet, and we’d like to. You could be the first.",
-    // Grey countries. {forum} becomes the community forum link; {contact} becomes the contact link (if one is set in links)
-    untestedBody: "We haven’t tested WikiHouse in this climate and market, so local research and development is needed before a partner network can start here. Find collaborators on the {forum}, and {contact} when you have results to share.",
+    // Grey countries. {contact} becomes the "contact us" link (set its address in links.contact); {forum} would become the forum link
+    untestedBody: "The current WikiHouse technology has not been tested for this market and climate yet. Further R&D will be needed before a partner network can start here. Find collaborators on the WikiHouse Community Forum, and {contact} when you have results to share.",
     // Shown under the "looking for partners" text: what a new country needs
     newCountryBody: "To start in a new country, the network needs at least one manufacturer, one engineer and a design & build team.",
     untestedBody2:"",   // optional small print under the grey-country text
@@ -116,10 +117,10 @@ window.MAP_SETTINGS = {
      LINKS – buttons open these in the main page (not inside the map)
      --------------------------------------------------------------- */
   links: {
-    becomePartner: "https://www.wikihouse.cc/partners#become-a-partner",
-    allPartners:   "https://www.wikihouse.cc/partners",
+    becomePartner: "https://www.wikihouse.cc/become-a-partner",
+    allPartners:   "",   // "See all partners" button (only shown when the map runs without the Webflow list); "" = hidden
     forum:         "https://community.wikihouse.cc/",
-    contact:       "",   // where "contact us" goes in grey countries; "" = plain text, no link
+    contact:       "https://www.wikihouse.cc/contact",   // where "contact us" goes in grey countries
   },
 
   /* ---------------------------------------------------------------
