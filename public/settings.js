@@ -100,8 +100,8 @@ window.MAP_SETTINGS = {
 
     // Panel text when the Webflow page lists partners under the map
     // ({n} = number of partners, {country} = country name)
-    partnersListedOne:  "1 partner",
-    partnersListedMany: "{n} partners",
+    partnersListedOne:  "",
+    partnersListedMany: "",
 
     // Buttons
     becomePartnerButton: "Become a partner",
@@ -145,7 +145,7 @@ window.MAP_SETTINGS = {
     mutedText: "#666666",
     background:"transparent", // around the map; "transparent" lets the Webflow section show through
     panel:     "transparent", // the box below the map
-    panelLine: "#e2e3de",   // frame around the map
+    panelLine: "transparent",   // frame around the map
     tagBackground: "#efefec", // small label pill in the panel
     button:    "#000000",
     buttonText:"#ffffff",
