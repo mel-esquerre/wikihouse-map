@@ -61,6 +61,8 @@ body{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
 #panel p{margin:6px 0 12px;max-width:640px}
 #panel h3 .sw{display:inline-block;width:14px;height:14px;margin-left:10px;vertical-align:1px;border-radius:50%}
 #panel h3 .sw.t2{background:var(--partners)}#panel h3 .sw.t1{background:var(--growing)}#panel h3 .sw.t0{background:var(--untested);box-shadow:inset 0 0 0 1px var(--mutedText)}
+#panel .btns{margin-top:36px}
+#panel.standalone{padding-bottom:48px}
 #panel p.start{margin:0;color:var(--mutedText);font-size:15px}
 #panel p.aside{margin-top:16px;font-size:14px;color:var(--mutedText)}
 #panel p.aside a,#panel p a{color:var(--text)}
@@ -68,8 +70,9 @@ body{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
 .tag::before{content:"";width:10px;height:10px;border-radius:var(--radius);flex:none}
 .tag.t2::before{background:var(--partners)}.tag.t1::before{background:var(--growing)}.tag.t0::before{background:var(--untested);box-shadow:inset 0 0 0 1px var(--mutedText)}
 .btns{display:flex;flex-wrap:wrap;gap:10px}
-.btn{display:inline-block;background:var(--button);color:var(--buttonText);padding:8px 18px;border-radius:999px;font-weight:500;text-decoration:none;font-size:15px;border:1px solid var(--button)}
-.btn::after{content:" \2192"}
+/* matches the site's black pill buttons: regular-weight text and a thin arrow */
+.btn{display:inline-flex;align-items:center;gap:10px;background:var(--button);color:var(--buttonText);padding:11px 20px 11px 21px;border-radius:999px;font-weight:400;text-decoration:none;font-size:16px;line-height:1.2;border:1px solid var(--button)}
+.btn::after{content:"";width:18px;height:18px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M2 9h13M10 4l5 5-5 5' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M2 9h13M10 4l5 5-5 5' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
 button.btn{font-family:inherit;cursor:pointer}
 .btn.ghost{background:transparent;color:var(--button)}
 .btn:focus-visible{outline:2px solid var(--button);outline-offset:2px}
@@ -91,8 +94,7 @@ button.btn{font-family:inherit;cursor:pointer}
 <div id="app">
   <div id="notice"></div>
   <div class="mapwrap" id="wrap">
-    <svg id="map" role="img" aria-labelledby="mapTitle" viewBox="0 9 1200 525">
-      <title id="mapTitle">World map showing countries with WikiHouse partners, countries where we are looking to grow the network, and all other countries</title>
+    <svg id="map" role="img" aria-label="World map showing countries with WikiHouse partners and countries where we are looking for partners" viewBox="0 9 1200 525">
       <rect class="sea" id="sea" x="-5000" y="-5000" width="11200" height="11000"/>
       <g id="zoom">
         <g id="countries"></g>
@@ -274,6 +276,8 @@ function showPanel(c){
     h+='<p>'+linkLine(T.untestedBody)+'</p>'+(T.untestedBody2?'<p class="aside">'+linkLine(T.untestedBody2)+'</p>':'');
   }
   panel.innerHTML=h;
+  // when nothing follows the panel on the page (no partner list), give it room before the next section
+  panel.classList.toggle('standalone',!(c.t===2&&LIST_MODE));
 }
 // "{forum}" and "{contact}" in a text become links (plain text if no address is set)
 function linkLine(txt){
