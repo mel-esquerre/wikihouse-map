@@ -2,6 +2,8 @@
 
 ## Current status and decisions
 
+- **Live address (Cloudflare Worker `wikihouse-partner-map`):** https://wikihouse-partner-map.enquiries-946.workers.dev/ – deployed from `wikihouseproject/wikihouse-map`. A `map.wikihouse.cc` address isn't possible yet because wikihouse.cc's DNS isn't in this Cloudflare account (options: keep this address, host on Cloudflare Pages with a CNAME, or move the DNS).
+
 - **Repository:** `wikihouse-map` on a personal GitHub account for now, previewed with GitHub Pages. Plan: join the WikiHouse GitHub organisation, turn Pages off, transfer the repository, then connect it to the WikiHouse Cloudflare account.
 - **Why Cloudflare, not Webflow:** Webflow allows 50,000 characters of custom code across the whole site; the country shapes alone are about 395,000 characters. Webflow only holds a small embed snippet.
 - **Colours:** dark forest green `#24432f` = Partners here; sage `#a9bfa6` = Looking for partners; the site's warm grey `#e2e3de` = everywhere else (no label).
@@ -44,7 +46,7 @@ From then on, every change committed to the repository goes live in about a minu
 ## 2. Add it to the Webflow page
 
 1. On the partner page, keep the heading ("Where our partners are") and the intro text as normal Webflow text, so the team can edit them there.
-2. Below them, add a **Code Embed** element. Paste in the contents of `webflow/embed-code.html`, and change `src="https://map.YOUR-DOMAIN.com/"` to the real address. The snippet is under 1,000 characters.
+2. Below them, add a **Code Embed** element. Paste in the contents of `webflow/embed-code.html`, and check `src` is the map's address (currently `https://wikihouse-partner-map.enquiries-946.workers.dev/`). The snippet is under 1,000 characters.
 3. Publish. The frame sets its own height to match the map, including when the panel opens. Buttons open in the main page, not inside the frame.
 
 > Check that the site's Webflow plan allows the Code Embed element. We haven't verified this.
@@ -60,13 +62,14 @@ Don't add a `sandbox` attribute to the iframe. If someone insists on one, it mus
 
 The partner details (photo, name, city, roles, description) come from the **Partners CMS collection in Webflow**, not from this repository. The map and the list talk to each other:
 
-- Clicking a country with partners shows only that country's partners in the list under the map. Nothing is listed until a country is clicked.
+- The full list shows by default, with an "All partners (12)" line and role pills (Manufacture, Install, …) above it. The script adds that line and the pills itself.
+- Clicking a country with partners filters the list to that country ("9 partners in United Kingdom · Show all 12"); the role pills then filter within it. Clicking a country with no partners hides the list, since the map's panel does the talking. **Show all** resets the list and the map.
 - The countries on the CMS list decide which countries are dark green. Add a partner in a new country in Webflow, and the map follows. `settings.js → partners` is only used if the list isn't on the page.
 
 **Webflow set-up (once):**
 1. Put the Partners Collection List directly under the map's Code Embed. Turn off pagination.
-2. Add the class `wh-partner-list` to the Collection List Wrapper and `wh-partner` to the Collection Item. Inside each item, add `wh-partner-country` to the text bound to the partner's country (e.g. "UK", "Germany").
-3. After the list, add a black **Become a partner →** button (the site's button style) pointing to the Become a WikiHouse partner page, with the class `wh-partner-after`. It only shows while a country's partners are showing.
+2. Add the class `wh-partner-list` to the Collection List Wrapper and `wh-partner` to the Collection Item. Inside each item, add `wh-partner-country` to the text bound to the partner's country (e.g. "UK", "Germany"), and `wh-partner-role` to each role pill.
+3. After the list, add a black **Become a partner →** button (the site's button style) pointing to the Become a WikiHouse partner page, with the class `wh-partner-after`. It's hidden when a country with no partners is clicked, because the map's panel has its own button then.
 4. Add a Code Embed after the list and paste in `webflow/partner-list-filter.html`.
 
 Custom code only runs on the published site (or the staging `.webflow.io` address), not inside the Designer, so the Designer will show the full list.
