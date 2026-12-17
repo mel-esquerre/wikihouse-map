@@ -1,15 +1,23 @@
-<!-- WikiHouse partner map – shows the partners of the country clicked on the map.
-     The Partners CMS list stays hidden until a country with partners is selected, then shows only that country's partners.
-     Paste into a Webflow Code Embed placed directly AFTER the Collection List (and after the map embed).
-     Webflow set-up (once):
-       • Collection List Wrapper: add the class  wh-partner-list
-       • Collection Item:         add the class  wh-partner
-       • Inside each item, the text bound to the partner's country (e.g. "UK", "Germany"):
-                                  add the class  wh-partner-country
-       • Turn off pagination on the list, so every partner is on the page.
-       • Optional: anything that should only appear together with the list (e.g. the
-         "Become a partner →" button placed right after it):
-                                  add the class  wh-partner-after -->
+<!-- WikiHouse partners: list filter.
+     Paste into a Code Embed placed AFTER the partner Collection List.
+     Needs these classes in Webflow:
+       wh-partner-list    Collection List Wrapper
+       wh-partner         Collection Item
+       wh-partner-country the country text inside each item
+       wh-partner-role    each role pill inside each item (Manufacture, Install, ...)
+       wh-partner-after   (optional) the "Become a partner" block
+     The script adds the "All partners (12)" line and the role pills itself. -->
+<style>
+.wh-filter{margin:0 0 14px}
+.wh-filter-status{margin:0 0 12px;font-size:16px;line-height:1.4}
+.wh-filter-status button{font:inherit;background:none;border:0;padding:0;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.wh-filter-roles{display:flex;flex-wrap:wrap;gap:8px}
+.wh-filter-roles button{font:inherit;font-size:15px;line-height:1.2;padding:8px 14px;min-height:36px;border-radius:999px;border:1px solid #000;background:#fff;color:#000;cursor:pointer}
+.wh-filter-roles button[aria-pressed="true"]{background:#000;color:#fff}
+.wh-filter-roles button:disabled{opacity:.35;cursor:default}
+.wh-filter-roles button:focus-visible,.wh-filter-status button:focus-visible{outline:2px solid #000;outline-offset:2px}
+.wh-filter-empty{margin:16px 0 0;color:#666}
+</style>
 <script>
 (function () {
   var frame = document.getElementById('wh-partner-map');
@@ -17,29 +25,89 @@
   if (!frame || !list) return;
   var items = [].slice.call(list.querySelectorAll('.wh-partner'));
   var extras = [].slice.call(document.querySelectorAll('.wh-partner-after'));
-  var countryOf = function (it) { var c = it.querySelector('.wh-partner-country'); return c ? c.textContent.trim() : ''; };
+  var txt = function (el) { return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; };
+  var countryOf = function (it) { return txt(it.querySelector('.wh-partner-country')); };
+  var rolesOf = function (it) { return [].map.call(it.querySelectorAll('.wh-partner-role'), txt).filter(Boolean); };
 
-  var codeOf = {}; // country text -> map code, filled in by the map
-  function show(code) {
-    var n = 0;
-    items.forEach(function (it) {
-      var on = !!code && codeOf[countryOf(it)] === code;
-      it.style.display = on ? '' : 'none'; if (on) n++;
+  // Role names found in the CMS list, most common first
+  var ROLES = [];
+  items.forEach(function (it) { rolesOf(it).forEach(function (r) { if (ROLES.indexOf(r) < 0) ROLES.push(r); }); });
+  var countRole = function (r) { return items.filter(function (it) { return rolesOf(it).indexOf(r) >= 0; }).length; };
+  ROLES.sort(function (a, b) { return countRole(b) - countRole(a); });
+
+  // Build the bar above the list: status line + role pills
+  var bar = document.createElement('div'); bar.className = 'wh-filter';
+  var status = document.createElement('p'); status.className = 'wh-filter-status'; status.setAttribute('aria-live', 'polite');
+  var pills = document.createElement('div'); pills.className = 'wh-filter-roles'; pills.setAttribute('role', 'group'); pills.setAttribute('aria-label', 'Filter partners by role');
+  var empty = document.createElement('p'); empty.className = 'wh-filter-empty'; empty.textContent = 'No partners with this role here yet.';
+  bar.appendChild(status); if (ROLES.length > 1) bar.appendChild(pills);
+  list.parentNode.insertBefore(bar, list);
+  list.parentNode.insertBefore(empty, list.nextSibling);
+
+  var codeOf = {};          // CMS country text -> map country code (sent by the map)
+  var country = null;       // { code, name, tier } or null for all countries
+  var role = '';            // '' for all roles
+
+  function inCountry(it) { return !country || codeOf[countryOf(it)] === country.code; }
+  function hasRole(it) { return !role || rolesOf(it).indexOf(role) >= 0; }
+
+  function el(tag, text, fn) { var e = document.createElement(tag); e.textContent = text; if (fn) { e.type = 'button'; e.addEventListener('click', fn); } return e; }
+  function plural(n) { return n + (n === 1 ? ' partner' : ' partners'); }
+
+  function render() {
+    var here = items.filter(inCountry);
+    // A country without partners: hide the list, the map's panel does the talking
+    var none = !!country && here.length === 0;
+    var shown = 0;
+    items.forEach(function (it) { var on = !none && inCountry(it) && hasRole(it); it.style.display = on ? '' : 'none'; if (on) shown++; });
+    list.style.display = shown ? '' : 'none';
+    empty.style.display = (!none && !shown) ? '' : 'none';
+    pills.style.display = none ? 'none' : '';
+    // the map's panel already has its own Become a partner button for these countries
+    extras.forEach(function (x) { x.style.display = none ? 'none' : ''; });
+
+    status.textContent = '';
+    if (!country) {
+      status.appendChild(el('span', 'All partners (' + items.length + ')'));
+    } else if (none) {
+      status.appendChild(el('span', 'No partners in ' + country.name + ' yet · '));
+      status.appendChild(el('button', 'Show all partners', clearAll));
+    } else {
+      status.appendChild(el('span', plural(here.length) + ' in ' + country.name + ' · '));
+      status.appendChild(el('button', 'Show all ' + items.length, clearAll));
+    }
+
+    // Role pills, with counts for the current country
+    pills.textContent = '';
+    [''].concat(ROLES).forEach(function (r) {
+      var n = here.filter(function (it) { return !r || rolesOf(it).indexOf(r) >= 0; }).length;
+      var b = el('button', (r || 'All') + ' (' + n + ')', function () { role = r; render(); });
+      b.setAttribute('aria-pressed', String(role === r));
+      if (!n && r !== role) b.disabled = true;
+      pills.appendChild(b);
     });
-    list.style.display = n ? '' : 'none';
-    extras.forEach(function (x) { x.style.display = n ? '' : 'none'; });
   }
-  function send() { frame.contentWindow.postMessage({type: 'wikihouse-map-partners', countries: items.map(countryOf)}, '*'); }
+
+  function clearAll() {
+    country = null; role = '';
+    frame.contentWindow.postMessage({ type: 'wikihouse-map-clear' }, '*');
+    render();
+  }
+  function send() { frame.contentWindow.postMessage({ type: 'wikihouse-map-partners', countries: items.map(countryOf) }, '*'); }
 
   window.addEventListener('message', function (e) {
     if (e.source !== frame.contentWindow || !e.data) return;
     var d = e.data;
     if (d.type === 'wikihouse-map-hello') send();
-    if (d.type === 'wikihouse-map-resolved') codeOf = d.codes || {};
-    if (d.type === 'wikihouse-map-select') show(d.code);
+    if (d.type === 'wikihouse-map-resolved') { codeOf = d.codes || {}; render(); }
+    if (d.type === 'wikihouse-map-select') {
+      country = d.code ? { code: d.code, name: d.name || 'this country', tier: d.tier } : null;
+      // keep the chosen role if this country has partners with it, otherwise go back to All
+      if (role && !items.some(function (it) { return inCountry(it) && hasRole(it); })) role = '';
+      render();
+    }
   });
-  // in case the map loaded before this script: send the list now as well
   frame.addEventListener('load', send); try { send(); } catch (_) {}
-  show(null);
+  render();
 })();
 </script>
